@@ -7,6 +7,20 @@ A modern, feature-rich web application for converting text to Morse code with re
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.0-38bdf8?style=flat-square&logo=tailwind-css)](https://tailwindcss.com/)
 
+## 📸 Screenshots
+
+### Text to Morse (Light Mode)
+![Text to Morse - Light Mode](docs/screenshots/text-to-morse-light.png)
+
+### Text to Morse (Dark Mode)
+![Text to Morse - Dark Mode](docs/screenshots/text-to-morse-dark.png)
+
+### Morse to Text
+![Morse to Text](docs/screenshots/morse-to-text.png)
+
+### Practice Mode
+![Practice Mode](docs/screenshots/practice-quiz.png)
+
 ## ✨ Features
 
 ### 🎯 Core Functionality
