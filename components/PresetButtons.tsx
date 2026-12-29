@@ -16,12 +16,18 @@ interface PresetButtonsProps {
   onSavePreset: (name: string, text: string) => void;
 }
 
-// Built-in preset messages
+// Built-in preset messages. {CALL} is replaced with the station callsign.
 const BUILT_IN_PRESETS: PresetMessage[] = [
   { id: 'sos', name: 'SOS', text: 'SOS' },
   { id: 'mayday', name: 'MAYDAY', text: 'MAYDAY' },
-  { id: 'cq', name: 'CQ', text: 'CQ' },
+  { id: 'cq', name: 'CQ', text: 'CQ CQ DE {CALL} {CALL} K' },
+  { id: 'cq-test', name: 'CQ TEST', text: 'CQ TEST {CALL} {CALL} C' },
+  { id: 'qrz', name: 'QRZ?', text: 'QRZ? DE {CALL} K' },
+  { id: 'rst', name: 'RST 599', text: 'UR RST 599 599' },
+  { id: 'tu73', name: 'TU 73', text: 'TU 73 DE {CALL} <SK>' },
+  { id: 'qsl73', name: 'QSL 73', text: 'QSL 73 DE {CALL} <SK>' },
   { id: '73', name: '73', text: '73' },
+  { id: '88', name: '88', text: '88' },
 ];
 
 export default function PresetButtons({

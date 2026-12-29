@@ -96,3 +96,36 @@ Would you like me to implement any of these improvements? I recommend starting w
 1. **Bidirectional conversion** - Most impactful feature
 2. **Volume control** - Quick win with high usability
 3. **Copy to clipboard** - Simple but frequently useful
+
+---
+
+## Amateur Radio & Safety Improvements (Implemented)
+
+### Prosigns
+- Added prosigns: `<AR>`, `<AS>`, `<BT>`, `<KN>`, `<SK>`, `<HH>`, `<VE>`, `<SOS>`
+- Each prosign is sent as one Morse group with no inner letter gap
+- Conversion and index mapping are in `lib/morse-conversion.ts` (`buildMorse`)
+
+### QSO Presets and Callsign
+- Saved callsign in local storage (`morse-callsign`)
+- QSO presets: `CQ CQ DE {CALL} {CALL} K`, `CQ TEST`, `QRZ?`, `UR RST 599 599`, `TU 73 ... <SK>`, `QSL 73 ... <SK>`, plus SOS, MAYDAY, 73, 88
+- `{CALL}` is replaced with the station callsign, or `N0CALL` if empty
+
+### Q-Code and CW Abbreviation Reference
+- New `components/QCodeTable.tsx` with search, group filters, and click-to-play audio
+- Data in `lib/ham-reference.ts`: Q-codes, CW abbreviations, and prosigns
+
+### Safety and Error Handling
+- Screen flash limited to 3 per second; off at normal speeds; respects `prefers-reduced-motion`; can be disabled in settings
+- Output gain capped at 0.6 and playback has a soft start
+- Microphone permission is requested only after a user action; the microphone is released on stop, error, mode change, and unmount
+- Visible status and error notices (`components/StatusNotice.tsx`) and an error page (`app/error.tsx`)
+- `Escape` stops playback only; Reset shows an Undo action
+- Unsupported characters are listed in a warning and marked in the Morse output
+- WAV export now uses the selected waveform
+
+### Tests
+- Prosign and mapping tests in `__tests__/lib/morse-conversion.test.ts`
+- Reference data tests in `__tests__/lib/ham-reference.test.ts`
+- Q-code table tests in `__tests__/components/QCodeTable.test.tsx`
+- Updated tests for gain cap, flash safety, footer, and microphone permission/error display

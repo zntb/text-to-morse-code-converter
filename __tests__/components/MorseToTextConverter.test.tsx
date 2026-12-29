@@ -23,6 +23,7 @@ type PartialProps = Partial<{
   stopTestMicrophone: () => void;
   audioLevel: number;
   testMicError: string | null;
+  micError?: string | null;
 }>;
 
 const defaultProps = {
@@ -94,9 +95,26 @@ describe('MorseToTextConverter', () => {
       expect(screen.getByText('Select Microphone')).toBeInTheDocument();
     });
 
-    it('shows loading message when no devices', () => {
+    it('shows a message when no devices are listed yet', () => {
       renderComponent({ audioDevices: [] });
-      expect(screen.getByText('Loading devices...')).toBeInTheDocument();
+      expect(
+        screen.getByText('No microphone listed - click Refresh'),
+      ).toBeInTheDocument();
+    });
+
+    it('asks for permission only when Refresh is clicked', () => {
+      const enumerateAudioDevices = jest.fn().mockResolvedValue(undefined);
+      renderComponent({ enumerateAudioDevices });
+      expect(enumerateAudioDevices).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByTitle('Refresh microphone list'));
+      expect(enumerateAudioDevices).toHaveBeenCalledWith(true);
+    });
+
+    it('shows a recognition error when micError is set', () => {
+      renderComponent({ micError: 'Microphone access denied.' });
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Microphone access denied.',
+      );
     });
 
     it('renders device options when devices available', () => {

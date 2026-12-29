@@ -47,30 +47,47 @@ A modern, feature-rich web application for converting text to Morse code with re
   - **Blue highlighting**: Current character being played in the text
   - **Red highlighting**: Current Morse symbol during playback
 - **LED Indicator**: Visual indicator that lights up blue for dots and orange for dashes during playback
-- **Screen Flash Effect**: Visual flash synchronized with audio playback
+- **Safe Screen Flash**: Flash is limited to 3 per second, turns off at normal speeds, and respects reduced-motion settings. You can turn it off in settings.
 - **Auto-scrolling**: Automatic scrolling to keep current character in view
 - **Playback Progress**: Progress bar showing current position in the playback
 - **File Operations**:
   - Upload `.txt` files for conversion
   - Export conversion results as text files
-  - Export as WAV audio file
+  - Export as WAV audio file (uses the selected waveform)
 - **Copy to Clipboard**: One-click copy button for Morse output
 - **Keyboard Shortcuts**:
-  - `Escape` - Reset all settings
+  - `Escape` - Stop playback (text and settings are kept)
   - `Ctrl + Space` - Play/Pause
 - **Responsive Design**: Optimized for desktop, tablet, and mobile devices
 - **Swipe Gestures**: Swipe right to play, swipe left to stop (mobile)
+
+### 📻 Amateur Radio Features
+
+- **Prosigns**: Type prosign tags such as `<AR>`, `<AS>`, `<BT>`, `<KN>`, `<SK>`, `<HH>`, `<VE>`, and `<SOS>`. Each plays as one character with no inner letter gap.
+- **Station Callsign**: Save your callsign. QSO presets fill in `{CALL}` (or use `N0CALL` if empty).
+- **QSO Presets**: CQ, CQ TEST, QRZ?, RST 599, TU 73, QSL 73, SOS, MAYDAY, 73, 88, and custom presets.
+- **Q-Code & CW Abbreviation Table**: Searchable table of common Q-codes, abbreviations, and prosigns. Click an entry to hear its Morse code.
+- **Hearing Safety**: Output volume is capped, playback has a soft start, and settings show a hearing safety note.
+
+### 🛡️ Safe and Error-Free Use
+
+- Microphone access is requested only after you click Start Listening, Test Microphone, or Refresh.
+- Clear on-screen messages show errors for microphone access, uploads, exports, and playback.
+- Unsupported characters are listed in a warning and marked in the Morse output.
+- Resetting the input offers an Undo action.
+- An error page with a Try again button handles unexpected errors.
 
 ### 📚 Learning & Practice
 
 - **Practice Quiz Mode**: Quiz system to test users on Morse code characters with progressive difficulty
 - **Character Reference Table**: Expandable Morse code cheat sheet with searchable alphabet/number table
 - **Audio Playback on Hover/Tap**: Hear each character's Morse code in the reference table
-- **Preset Messages**: Quick-access buttons for common Morse messages:
+- **Preset Messages**: Quick-access buttons for common amateur radio messages:
   - SOS (... --- ...)
   - MAYDAY
-  - CQ (general call)
-  - 73 (best regards)
+  - CQ (`CQ CQ DE {CALL} {CALL} K`)
+  - CQ TEST, QRZ?, RST 599, TU 73, QSL 73
+  - 73 (best regards), 88
   - Custom saved presets
 
 ### 💾 History & Persistence

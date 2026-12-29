@@ -145,6 +145,11 @@ const MorseChar = memo(
         charClass = 'text-orange-500 font-bold';
       } else if (char === ' ') {
         charClass = 'text-muted-foreground/40';
+      } else if (char === '?') {
+        // '?' is the marker for a character that cannot be sent as Morse.
+        // A real question mark is sent as "..--..", so '?' is never valid here.
+        charClass =
+          'text-red-500 font-bold underline decoration-wavy decoration-red-500/70';
       } else {
         charClass = 'text-foreground';
       }
@@ -167,6 +172,11 @@ const MorseChar = memo(
       return (
         <span
           ref={ref}
+          title={
+            char === '?'
+              ? 'Unsupported character (not sent as Morse)'
+              : undefined
+          }
           className={`inline-block transition-all duration-100 ${getHighlightClass()}`}
         >
           {char === ' ' ? '\u00A0' : char}

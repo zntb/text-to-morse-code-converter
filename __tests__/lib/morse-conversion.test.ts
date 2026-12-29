@@ -1,5 +1,11 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-import { convertToMorse, convertToText } from '@/lib/morse-conversion';
+import {
+  convertToMorse,
+  convertToText,
+  buildMorse,
+  getUnsupportedCharacters,
+  tokenizeWord,
+} from '@/lib/morse-conversion';
 import { TEXT_TO_MORSE_MAP } from '@/morse-code-data';
 
 describe('convertToMorse', () => {
@@ -49,6 +55,67 @@ describe('convertToMorse', () => {
   it('handles accented characters', () => {
     expect(convertToMorse('É')).toBe('..-..');
     expect(convertToMorse('Ñ')).toBe('--.--');
+  });
+
+  it('treats newlines and tabs as word gaps', () => {
+    expect(convertToMorse('HELLO\nWORLD')).toBe(
+      '.... . .-.. .-.. --- / .-- --- .-. .-.. -..',
+    );
+    expect(convertToMorse('A\tB')).toBe('.- / -...');
+  });
+
+  it('sends prosign tags as one Morse group', () => {
+    expect(convertToMorse('DE <SK>')).toBe('-.. . / ...-.-');
+    expect(convertToMorse('<ar>')).toBe('.-.-.');
+    expect(convertToMorse('TU 73 <SK>')).toBe(
+      '- ..- / --... ...-- / ...-.-',
+    );
+  });
+
+  it('does not treat unknown tags as prosigns', () => {
+    expect(convertToMorse('<XX>')).toBe('? -..- -..- ?');
+  });
+});
+
+describe('tokenizeWord', () => {
+  it('tokenizes a prosign tag with its start offset', () => {
+    const tokens = tokenizeWord('CQ<SK>', 10);
+    expect(tokens).toHaveLength(3);
+    expect(tokens[2]).toMatchObject({
+      text: '<SK>',
+      start: 12,
+      morse: '...-.-',
+      unsupported: false,
+    });
+  });
+});
+
+describe('buildMorse', () => {
+  it('maps every Morse position to a source text index', () => {
+    const { morse, mapping } = buildMorse('A B');
+    expect(morse).toBe('.- / -...');
+    expect(mapping).toHaveLength(morse.length);
+    // A is at index 0, B is at index 2
+    expect(mapping[0]).toBe(0);
+    expect(mapping[1]).toBe(0);
+    expect(mapping[morse.length - 1]).toBe(2);
+  });
+
+  it('maps a prosign to its tag start index', () => {
+    const { morse, mapping } = buildMorse('<SK>');
+    expect(morse).toBe('...-.-');
+    expect(new Set(mapping)).toEqual(new Set([0]));
+  });
+});
+
+describe('getUnsupportedCharacters', () => {
+  it('lists unique unsupported characters', () => {
+    expect(getUnsupportedCharacters('A~B~')).toEqual(['~']);
+    expect(getUnsupportedCharacters('a{b}')).toEqual(['{', '}']);
+  });
+
+  it('does not report supported text, whitespace, or prosign tags', () => {
+    expect(getUnsupportedCharacters('CQ DE <SK>\n73')).toEqual([]);
   });
 });
 

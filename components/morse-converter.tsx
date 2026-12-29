@@ -20,8 +20,11 @@ import {
 } from '@/components/ui/sheet';
 
 import { Volume2, Settings2, Smartphone } from 'lucide-react';
-import { MORSE_CODE_MAP } from '@/morse-code-data';
-import { convertToMorse, convertToText } from '@/lib/morse-conversion';
+import {
+  buildMorse,
+  convertToText,
+  getUnsupportedCharacters,
+} from '@/lib/morse-conversion';
 
 import { AudioInputMode } from './conversion-mode-toggle';
 import PresetButtons from './PresetButtons';
@@ -35,8 +38,10 @@ import WaveformCanvas from './WaveformCanvas';
 import PracticeQuiz from './PracticeQuiz';
 import PlaybackProgress from './PlaybackProgress';
 import CharacterReferenceTable from './CharacterReferenceTable';
+import QCodeTable from './QCodeTable';
+import StatusNotice from './StatusNotice';
 import { debounce, sleep, getMicrophoneErrorMessage } from '@/lib/utils';
-import type { PresetMessage } from '@/lib/types';
+import type { PresetMessage, StatusNotice as StatusNoticeType } from '@/lib/types';
 import { useConversionHistory } from '@/lib/useConversionHistory';
 import HistoryDropdown from '@/components/HistoryDropdown';
 import {
@@ -44,6 +49,7 @@ import {
   TIMING_CONFIG,
   getGain,
   calculateTiming,
+  isFlashRateSafe,
 } from '@/lib/constants';
 import { useAudioContext } from '@/lib/useAudioContext';
 import { playTone as playToneAudio } from '@/lib/playTone';
@@ -62,6 +68,14 @@ export default function Converter() {
     'dot' | 'dash' | null
   >(null);
   const [isFlashing, setIsFlashing] = useState(false);
+  const [flashingEnabled, setFlashingEnabled] = useLocalStorage<boolean>(
+    'morse-flashing-enabled',
+    true,
+  );
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [notice, setNotice] = useState<StatusNoticeType | null>(null);
+  const [micError, setMicError] = useState<string | null>(null);
+  const [callsign, setCallsign] = useLocalStorage<string>('morse-callsign', '');
   const [frequency, setFrequency] = useState([600]);
   const [volume, setVolume] = useState([20]);
   const [waveform, setWaveform] = useState<
@@ -152,27 +166,13 @@ export default function Converter() {
     [setCustomPresets],
   );
 
-  // Apply preset message
-  const applyPreset = useCallback((text: string) => {
-    setInputText(text);
-  }, []);
-
-  // Handle history item selection
-  const handleHistorySelect = useCallback(
-    (item: {
-      input: string;
-      output: string;
-      mode: 'text-to-morse' | 'morse-to-text';
-    }) => {
-      if (item.mode === 'text-to-morse') {
-        setConversionMode('text-to-morse');
-        setInputText(item.input);
-      } else {
-        setConversionMode('morse-to-text');
-        setMorseInput(item.output);
-      }
+  // Apply preset message and fill in the station callsign
+  const applyPreset = useCallback(
+    (text: string) => {
+      const call = callsign.trim().toUpperCase() || 'N0CALL';
+      setInputText(text.replace(/\{CALL\}/g, call));
     },
-    [],
+    [callsign],
   );
 
   // Audio recognition state
@@ -197,6 +197,8 @@ export default function Converter() {
   const { initAudioContext, analyserRef } = useAudioContext({ createAnalyser: true });
 
   // --- Refs ---
+  const noticeIdRef = useRef(0);
+  const inputTextRef = useRef('');
   const isPlayingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const charactersPlayedThisRunRef = useRef(0);
@@ -221,10 +223,41 @@ export default function Converter() {
     };
   }, []);
 
+  // Keep the latest input text for reset/undo handlers
+  useEffect(() => {
+    inputTextRef.current = inputText;
+  }, [inputText]);
+
+  // Detect the system reduced-motion setting
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setPrefersReducedMotion(mediaQuery.matches);
+    update();
+    mediaQuery.addEventListener?.('change', update);
+    return () => mediaQuery.removeEventListener?.('change', update);
+  }, []);
+
+  // Visible status and error messages
+  const showNotice = useCallback(
+    (data: Omit<StatusNoticeType, 'id'>) => {
+      noticeIdRef.current += 1;
+      setNotice({ ...data, id: noticeIdRef.current });
+    },
+    [],
+  );
+
+  const notifyError = useCallback(
+    (message: string) => {
+      showNotice({ type: 'error', message });
+    },
+    [showNotice],
+  );
+
+  const handleDismissNotice = useCallback(() => setNotice(null), []);
+
   // --- Morse Code Conversion ---
   // Uses imported pure functions from lib/morse-conversion.ts
-  const convertToMorseCallback = useCallback(convertToMorse, []);
-
   const convertToTextCallback = useCallback(convertToText, []);
 
   const decodedText = useMemo(
@@ -233,78 +266,77 @@ export default function Converter() {
   );
 
   // --- Enumerate Audio Devices ---
-  const enumerateAudioDevices = useCallback(async () => {
-    let stream: MediaStream | null = null;
-    try {
-      // Request permission first - keep stream open to get device labels
-      console.log('Requesting microphone permission...');
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      console.log('Microphone permission granted');
-
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      console.log('Available devices:', devices);
-
-      const audioInputs = devices.filter(
-        device => device.kind === 'audioinput',
-      );
-      console.log('Audio input devices:', audioInputs);
-
-      setAudioDevices(audioInputs);
-
-      // Only set default device if we haven't set one yet and no saved preference
-      // Use functional update to avoid dependency on selectedDeviceId
-      if (audioInputs.length > 0) {
-        setSelectedDeviceId(prevId => {
-          // If we have a saved preference, use it if the device is still available
-          if (prevId && audioInputs.some(d => d.deviceId === prevId)) {
-            console.log('Using saved device:', prevId);
-            return prevId;
-          }
-          // Otherwise, use the first available device
-          const newId = prevId || audioInputs[0].deviceId;
-          console.log('Selected device:', newId);
-          return newId;
-        });
-      } else {
-        console.warn('No audio input devices found');
+  // Never asks for microphone access unless requirePermission is true.
+  // Permission is requested only after a user action (for example Refresh).
+  const enumerateAudioDevices = useCallback(
+    async (requirePermission = false) => {
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices) {
+        notifyError('Audio devices are not available in this browser.');
+        return;
       }
-    } catch (error) {
-      console.error('Failed to enumerate audio devices:', error);
-      // Clear devices if permission is denied
-      setAudioDevices([]);
-      setSelectedDeviceId('');
-    } finally {
-      // Close the stream to release the microphone
-      // Note: We close after enumeration to get device labels,
-      // but this means labels will be empty on subsequent calls
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());        console.log('Enumeration stream closed');
+
+      let stream: MediaStream | null = null;
+      try {
+        if (requirePermission) {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const audioInputs = devices.filter(
+          device => device.kind === 'audioinput',
+        );
+        setAudioDevices(audioInputs);
+
+        // Keep the saved device if it is still available, otherwise use the first.
+        if (audioInputs.length > 0) {
+          setSelectedDeviceId(prevId => {
+            if (prevId && audioInputs.some(d => d.deviceId === prevId)) {
+              return prevId;
+            }
+            return prevId || audioInputs[0].deviceId;
+          });
+        }
+      } catch (error) {
+        console.error('Failed to enumerate audio devices:', error);
+        if (requirePermission) {
+          notifyError(getMicrophoneErrorMessage(error));
+        }
+        setAudioDevices([]);
+        setSelectedDeviceId('');
+      } finally {
+        // Release the microphone as soon as the device list is known.
+        if (stream) {
+          stream.getTracks().forEach(track => track.stop());
+        }
       }
-    }
-  }, [setSelectedDeviceId]);
+    },
+    [setSelectedDeviceId, notifyError],
+  );
 
-
-  // Enumerate audio devices on mount and when devices change
+  // List devices on mount and when devices change. No permission prompt here.
   useEffect(() => {
-    enumerateAudioDevices();
+    enumerateAudioDevices(false);
 
-    // Listen for device changes (e.g., microphone connected/disconnected)
-    navigator.mediaDevices.addEventListener(
-      'devicechange',
-      enumerateAudioDevices,
-    );
+    const mediaDevices = navigator.mediaDevices;
+    if (!mediaDevices) return;
+
+    const handleDeviceChange = () => {
+      enumerateAudioDevices(false);
+    };
+    mediaDevices.addEventListener('devicechange', handleDeviceChange);
 
     return () => {
-      navigator.mediaDevices.removeEventListener(
-        'devicechange',
-        enumerateAudioDevices,
-      );
+      mediaDevices.removeEventListener('devicechange', handleDeviceChange);
     };
   }, [enumerateAudioDevices]);
 
   // --- Real-time Audio Recognition for Morse Decoding ---
   const startAudioRecognition = useCallback(async () => {
+    setMicError(null);
     try {
+      if (!navigator.mediaDevices) {
+        throw new Error('Microphone access is not available in this browser.');
+      }
       // Get audio stream from selected device using ref
       const deviceId = selectedDeviceIdRef.current;
 
@@ -499,12 +531,28 @@ export default function Converter() {
       setIsListening(true);
       isListeningRef.current = true;
       detectMorse();
+
+      // Device labels are available now that permission is granted.
+      enumerateAudioDevices(false);
     } catch (error) {
       console.error('Failed to start audio recognition:', error);
-      console.error(getMicrophoneErrorMessage(error));
+      // Release any microphone or audio context opened before the failure.
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach(track => track.stop());
+        mediaStreamRef.current = null;
+      }
+      if (audioInputRef.current && audioInputRef.current.state !== 'closed') {
+        audioInputRef.current.close();
+        audioInputRef.current = null;
+      }
+      analyserDecodeRef.current = null;
+      isListeningRef.current = false;
       setIsListening(false);
+      const message = getMicrophoneErrorMessage(error);
+      setMicError(message);
+      notifyError(message);
     }
-  }, []);
+  }, [enumerateAudioDevices, notifyError]);
 
   // Sync selectedDeviceId and isListening with refs
   useEffect(() => {
@@ -683,9 +731,47 @@ export default function Converter() {
     };
   }, [stopAudioRecognition]);
 
-  const morseCode = useMemo(
-    () => convertToMorseCallback(inputText),
-    [inputText, convertToMorseCallback],
+  // Change mode and release the microphone when leaving Morse-to-text mode.
+  const handleModeChange = useCallback(
+    (mode: 'text-to-morse' | 'morse-to-text' | 'practice') => {
+      if (mode !== 'morse-to-text') {
+        stopAudioRecognition();
+        stopTestMicrophone();
+        setMicError(null);
+      }
+      setConversionMode(mode);
+    },
+    [stopAudioRecognition, stopTestMicrophone],
+  );
+
+  // Handle history item selection
+  const handleHistorySelect = useCallback(
+    (item: {
+      input: string;
+      output: string;
+      mode: 'text-to-morse' | 'morse-to-text';
+    }) => {
+      if (item.mode === 'text-to-morse') {
+        handleModeChange('text-to-morse');
+        setInputText(item.input);
+      } else {
+        handleModeChange('morse-to-text');
+        setMorseInput(item.output);
+      }
+    },
+    [handleModeChange],
+  );
+
+  // Build Morse code and the Morse-index to text-index map.
+  // Prosign tags such as <SK> become one Morse group.
+  const { morse: morseCode, mapping: morseToTextMapping } = useMemo(
+    () => buildMorse(inputText),
+    [inputText],
+  );
+
+  const unsupportedChars = useMemo(
+    () => getUnsupportedCharacters(inputText),
+    [inputText],
   );
 
   // Save to history when input changes (debounced)
@@ -719,28 +805,6 @@ export default function Converter() {
       saveToHistoryDebounced(morseInput, decodedText, 'morse-to-text');
     }
   }, [morseInput, decodedText, saveToHistoryDebounced]);
-
-  // --- Mapping Morse Index to Text Index (Optimized) ---
-  const morseToTextMapping = useMemo(() => {
-    if (!inputText) return [];
-
-    const mapping: number[] = [];
-    for (let i = 0; i < inputText.length; i++) {
-      const char = inputText[i].toUpperCase();
-      const morse = MORSE_CODE_MAP[char] || '?';
-
-      // Map each morse character to its corresponding text character
-      for (let j = 0; j < morse.length; j++) {
-        mapping.push(i);
-      }
-
-      // Add space mapping if not the last character
-      if (i < inputText.length - 1) {
-        mapping.push(i);
-      }
-    }
-    return mapping;
-  }, [inputText]);
 
   // --- Scroll Management (Combined effects to prevent duplicate) ---
   const scrollToHighlight = useCallback(() => {
@@ -801,6 +865,11 @@ export default function Converter() {
         timing;
       const gainValue = getGain(volume[0] / 100);
       const fadeTime = AUDIO_CONFIG.FADE_TIME;
+      // Flash only when allowed and when the element rate is at or below 3 per second.
+      const allowFlash =
+        flashingEnabled &&
+        !prefersReducedMotion &&
+        isFlashRateSafe(dotDuration);
 
       // Build a schedule of events for UI updates
       interface ScheduleEvent {
@@ -879,6 +948,22 @@ export default function Converter() {
       const oscillators: OscillatorNode[] = [];
       const gainNodes: GainNode[] = [];
 
+      // Master gain gives a soft start and limits all tones to one output path.
+      const masterGain = context.createGain();
+      const masterStart = context.currentTime;
+      masterGain.gain.setValueAtTime(0, masterStart);
+      masterGain.gain.linearRampToValueAtTime(
+        1,
+        masterStart + AUDIO_CONFIG.SOFT_START_TIME,
+      );
+      if (analyserRef.current) {
+        masterGain.connect(analyserRef.current);
+        analyserRef.current.connect(context.destination);
+      } else {
+        masterGain.connect(context.destination);
+      }
+      gainNodes.push(masterGain);
+
       // Calculate tone start times
       const toneStartTimes: number[] = [];
       let toneTime = context.currentTime + 0.05;
@@ -913,12 +998,7 @@ export default function Converter() {
           oscillator.frequency.setValueAtTime(frequency[0], toneStartTime);
 
           oscillator.connect(gainNode);
-          if (analyserRef.current) {
-            gainNode.connect(analyserRef.current);
-            analyserRef.current.connect(context.destination);
-          } else {
-            gainNode.connect(context.destination);
-          }
+          gainNode.connect(masterGain);
 
           // Fade in/out
           gainNode.gain.setValueAtTime(0, toneStartTime);
@@ -957,6 +1037,11 @@ export default function Converter() {
             // Ignore
           }
         });
+        try {
+          masterGain.disconnect();
+        } catch (e) {
+          // Ignore
+        }
       };
 
       abortSignal.addEventListener('abort', cleanup);
@@ -987,7 +1072,7 @@ export default function Converter() {
               setCurrentTextIndex(event.textIndex);
               if (event.dotDashType) {
                 setCurrentDotDashType(event.dotDashType);
-                setIsFlashing(true);
+                setIsFlashing(allowFlash);
               }
             } else if (event.type === 'end') {
               setCurrentDotDashType(null);
@@ -1034,7 +1119,16 @@ export default function Converter() {
         }, totalDurationSeconds * 1000);
       });
     },
-    [frequency, volume, waveform, initAudioContext, morseToTextMapping, analyserRef],
+    [
+      frequency,
+      volume,
+      waveform,
+      flashingEnabled,
+      prefersReducedMotion,
+      initAudioContext,
+      morseToTextMapping,
+      analyserRef,
+    ],
   );
 
   // Keep the playTone for simple single-tone playback (like in reference table)
@@ -1045,7 +1139,7 @@ export default function Converter() {
       abortSignal?: AbortSignal,
     ): Promise<void> => {
       setCurrentDotDashType(type);
-      setIsFlashing(true);
+      setIsFlashing(flashingEnabled && !prefersReducedMotion);
 
       const context = initAudioContext();
       if (!context) throw new Error('AudioContext not available');
@@ -1071,7 +1165,15 @@ export default function Converter() {
       setIsFlashing(false);
       setCurrentDotDashType(null);
     },
-    [frequency, volume, waveform, initAudioContext, analyserRef],
+    [
+      frequency,
+      volume,
+      waveform,
+      flashingEnabled,
+      prefersReducedMotion,
+      initAudioContext,
+      analyserRef,
+    ],
   );
 
   const playMorseCode = useCallback(async () => {
@@ -1100,6 +1202,7 @@ export default function Converter() {
     if (!context) {
       setIsPlaying(false);
       isPlayingRef.current = false;
+      notifyError('Audio is not available in this browser.');
       return;
     }
 
@@ -1145,6 +1248,7 @@ export default function Converter() {
         (error as { name: string }).name !== 'AbortError'
       ) {
         console.error('Playback error:', error);
+        notifyError('Playback failed. Please try again.');
       }
     } finally {
       // Update session stats with characters played
@@ -1173,6 +1277,7 @@ export default function Converter() {
     morseToTextMapping,
     playAllTonesScheduled,
     initAudioContext,
+    notifyError,
   ]);
 
   // --- File Operations (Enhanced error handling) ---
@@ -1183,7 +1288,10 @@ export default function Converter() {
     // Basic file validation
     if (file.size > 1024 * 1024) {
       // 1MB limit
-      console.warn('File too large (max 1MB)');
+      notifyError('File is too large. The maximum size is 1 MB.');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       return;
     }
 
@@ -1202,6 +1310,7 @@ export default function Converter() {
           text = new TextDecoder('iso-8859-1').decode(arrayBuffer);
         } catch (error) {
           console.error('Failed to decode file:', error);
+          notifyError('Could not read this file. Save it as UTF-8 text and try again.');
           return;
         }
       }
@@ -1211,10 +1320,11 @@ export default function Converter() {
 
     reader.onerror = () => {
       console.error('Failed to read file');
+      notifyError('Failed to read the file. Please try again.');
     };
 
     reader.readAsArrayBuffer(file);
-  }, []);
+  }, [notifyError]);
 
   // --- WAV Export Function ---
   const exportAsWav = useCallback(async () => {
@@ -1303,7 +1413,7 @@ export default function Converter() {
           const oscillator = offlineContext.createOscillator();
           const gainNode = offlineContext.createGain();
 
-          oscillator.type = 'sine';
+          oscillator.type = waveform;
           oscillator.frequency.setValueAtTime(freq, currentTime);
 
           // Apply fade in/out
@@ -1352,8 +1462,17 @@ export default function Converter() {
       setTimeout(() => URL.revokeObjectURL(url), 100);
     } catch (error) {
       console.error('WAV export failed:', error);
+      notifyError('WAV export failed. Please try again.');
     }
-  }, [morseCode, speed, frequency, volume, useFarnsworthTiming]);
+  }, [
+    morseCode,
+    speed,
+    frequency,
+    volume,
+    waveform,
+    useFarnsworthTiming,
+    notifyError,
+  ]);
 
   const handleDownload = useCallback(() => {
     try {
@@ -1376,8 +1495,36 @@ export default function Converter() {
       setTimeout(() => URL.revokeObjectURL(url), 100);
     } catch (error) {
       console.error('Download failed:', error);
+      notifyError('Download failed. Please try again.');
     }
-  }, [inputText, morseCode]);
+  }, [inputText, morseCode, notifyError]);
+
+  // Clear the input from the Reset button. Keep a snapshot so the user can undo.
+  const handleResetInput = useCallback(
+    (value: string) => {
+      if (value === '' && inputTextRef.current.trim()) {
+        const snapshot = {
+          text: inputTextRef.current,
+          speed: [...speed],
+          repeat,
+          frequency: [...frequency],
+        };
+        showNotice({
+          type: 'info',
+          message: 'Input cleared.',
+          actionLabel: 'Undo',
+          onAction: () => {
+            setInputText(snapshot.text);
+            setSpeed(snapshot.speed);
+            setRepeat(snapshot.repeat);
+            setFrequency(snapshot.frequency);
+          },
+        });
+      }
+      setInputText(value);
+    },
+    [speed, repeat, frequency, showNotice],
+  );
 
   // --- Keyboard Shortcuts (Enhanced) ---
   useEffect(() => {
@@ -1392,18 +1539,15 @@ export default function Converter() {
 
       switch (e.key) {
         case 'Escape':
+          // Stop playback only. Text and settings stay unchanged.
           e.preventDefault();
           playbackAbortControllerRef.current?.abort();
           setIsPlaying(false);
           isPlayingRef.current = false;
-          setInputText('');
-          setSpeed([15]);
-          setRepeat(false);
           setHighlightIndex(null);
           setCurrentTextIndex(null);
-          if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-          }
+          setCurrentDotDashType(null);
+          setIsFlashing(false);
           break;
         case ' ':
           if (e.ctrlKey) {
@@ -1423,7 +1567,7 @@ export default function Converter() {
     <div className='min-h-screen w-full radio-static-bg'>
       <ConverterHeader
         conversionMode={conversionMode}
-        setConversionMode={setConversionMode}
+        setConversionMode={handleModeChange}
         isListening={isListening}
         isPlaying={isPlaying}
         playMorseCode={playMorseCode}
@@ -1437,6 +1581,7 @@ export default function Converter() {
         <div className='mx-auto max-w-3xl space-y-6'>
           {/* Character Reference - Always visible */}
           <CharacterReferenceTable startExpanded={true} />
+          <QCodeTable startExpanded={false} />
           {conversionMode === 'practice' ? (
             <div className='animate-fade-in-up'>
               <PracticeQuiz />
@@ -1454,6 +1599,31 @@ export default function Converter() {
                     </div>
                   </CardHeader>
                   <CardContent className='space-y-4'>
+                    <div className='flex flex-wrap items-end gap-3'>
+                      <div className='flex flex-col gap-1'>
+                        <label
+                          htmlFor='callsign-input'
+                          className='text-xs font-medium text-muted-foreground'
+                        >
+                          Your callsign (for QSO presets)
+                        </label>
+                        <input
+                          id='callsign-input'
+                          type='text'
+                          value={callsign}
+                          onChange={e =>
+                            setCallsign(e.target.value.toUpperCase())
+                          }
+                          placeholder='N0CALL'
+                          maxLength={16}
+                          className='h-8 w-40 rounded-md border border-input bg-background px-2 text-sm font-mono'
+                        />
+                      </div>
+                      <p className='text-xs text-muted-foreground'>
+                        Type prosigns as tags, for example &lt;AR&gt;,
+                        &lt;SK&gt;, &lt;KN&gt;.
+                      </p>
+                    </div>
                     <div className='flex items-center justify-between gap-4'>
                       <PresetButtons
                         customPresets={customPresets}
@@ -1481,6 +1651,17 @@ export default function Converter() {
                       textHighlightRef={textHighlightRef}
                       setInputText={debouncedSetInputText}
                     />
+                    {unsupportedChars.length > 0 && (
+                      <p
+                        role='status'
+                        className='rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive'
+                      >
+                        These characters have no Morse code and are not sent:{' '}
+                        <span className='font-mono'>
+                          {unsupportedChars.join(' ')}
+                        </span>
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               </div>
@@ -1489,7 +1670,9 @@ export default function Converter() {
               <div className='animate-fade-in-up stagger-2'>
                 <Card
                   className={`overflow-hidden transition-all duration-75 ${
-                    isFlashing
+                    isFlashing &&
+                    flashingEnabled &&
+                    !prefersReducedMotion
                       ? currentDotDashType === 'dot'
                         ? 'ring-4 ring-blue-500/50 shadow-lg shadow-blue-500/30'
                         : 'ring-4 ring-orange-500/50 shadow-lg shadow-orange-500/30'
@@ -1533,6 +1716,7 @@ export default function Converter() {
               stopTestMicrophone={stopTestMicrophone}
               audioLevel={audioLevel}
               testMicError={testMicError}
+              micError={micError}
             />
           )}
 
@@ -1639,7 +1823,7 @@ export default function Converter() {
                         setCurrentDotDashType(null);
                         setIsFlashing(false);
                       }}
-                      setInputText={setInputText}
+                      setInputText={handleResetInput}
                       fileInputRef={fileInputRef}
                       handleUpload={handleUpload}
                       handleDownload={handleDownload}
@@ -1648,6 +1832,9 @@ export default function Converter() {
                       isBottomSheet={false}
                       useFarnsworthTiming={useFarnsworthTiming}
                       setUseFarnsworthTiming={setUseFarnsworthTiming}
+                      flashingEnabled={flashingEnabled}
+                      setFlashingEnabled={setFlashingEnabled}
+                      reducedMotion={prefersReducedMotion}
                     />
                   </CardContent>
                 </Card>
@@ -1688,7 +1875,7 @@ export default function Converter() {
                     setIsFlashing(false);
                     setShowSettingsSheet(false);
                   }}
-                  setInputText={setInputText}
+                  setInputText={handleResetInput}
                   fileInputRef={fileInputRef}
                   handleUpload={handleUpload}
                   handleDownload={handleDownload}
@@ -1697,6 +1884,9 @@ export default function Converter() {
                   isBottomSheet={true}
                   useFarnsworthTiming={useFarnsworthTiming}
                   setUseFarnsworthTiming={setUseFarnsworthTiming}
+                  flashingEnabled={flashingEnabled}
+                  setFlashingEnabled={setFlashingEnabled}
+                  reducedMotion={prefersReducedMotion}
                 />
               </div>
             </SheetContent>
@@ -1721,6 +1911,8 @@ export default function Converter() {
           <ConverterFooter />
         </div>
       </main>
+
+      <StatusNotice notice={notice} onDismiss={handleDismissNotice} />
     </div>
   );
 }

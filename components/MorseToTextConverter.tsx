@@ -18,12 +18,14 @@ interface MorseToTextConverterProps {
   setSelectedDeviceId: (id: string) => void;
   startAudioRecognition: () => Promise<void>;
   stopAudioRecognition: () => void;
-  enumerateAudioDevices: () => Promise<void>;
+  enumerateAudioDevices: (requirePermission?: boolean) => Promise<void>;
   isTestingMic: boolean;
   startTestMicrophone: () => Promise<void>;
   stopTestMicrophone: () => void;
   audioLevel: number;
   testMicError: string | null;
+  /** Error message when microphone recognition cannot start. */
+  micError?: string | null;
 }
 
 export default function MorseToTextConverter({
@@ -44,6 +46,7 @@ export default function MorseToTextConverter({
   stopTestMicrophone,
   audioLevel,
   testMicError,
+  micError = null,
 }: MorseToTextConverterProps) {
   return (
     <>
@@ -85,7 +88,7 @@ export default function MorseToTextConverter({
                       disabled={isListening}
                     >
                       {audioDevices.length === 0 ? (
-                        <option value=''>Loading devices...</option>
+                        <option value=''>No microphone listed - click Refresh</option>
                       ) : (
                         audioDevices.map(device => (
                           <option key={device.deviceId} value={device.deviceId}>
@@ -98,7 +101,7 @@ export default function MorseToTextConverter({
                     <Button
                       variant='outline'
                       size='sm'
-                      onClick={() => enumerateAudioDevices()}
+                      onClick={() => enumerateAudioDevices(true)}
                       disabled={isListening}
                       title='Refresh microphone list'
                     >
@@ -136,6 +139,23 @@ export default function MorseToTextConverter({
                     ? 'Listening for Morse code... Speak or play Morse audio'
                     : 'Select a microphone and click start to begin'}
                 </p>
+                {!isListening && (
+                  <p className='text-xs text-muted-foreground text-center'>
+                    Your browser asks for microphone permission only when you
+                    click Start Listening. The microphone is released when you
+                    stop or leave this mode.
+                  </p>
+                )}
+
+                {/* Recognition error display */}
+                {micError && (
+                  <div
+                    role='alert'
+                    className='w-full max-w-xs rounded-md bg-destructive/10 p-3 text-sm text-destructive'
+                  >
+                    {micError}
+                  </div>
+                )}
 
                 {/* Test Microphone Section */}
                 <div className='flex flex-col items-center gap-4 py-4 border-t mt-4'>

@@ -12,7 +12,7 @@ export default function ConverterFooter() {
         <kbd className='rounded bg-muted px-1.5 py-0.5 font-mono text-xs'>
           Esc
         </kbd>{' '}
-        to reset
+        to stop playback
       </p>
     </div>
   );

@@ -1,8 +1,18 @@
 // Constants for better maintainability
 export const AUDIO_CONFIG = {
   DEFAULT_GAIN: 0.2,
+  /** Maximum output gain. Keeps loud tones from harming hearing. */
+  MAX_GAIN: 0.6,
   FFT_SIZE: 1024,
   FADE_TIME: 0.01, // Small fade to prevent audio clicks
+  /** Soft-start ramp time (seconds) when playback begins. */
+  SOFT_START_TIME: 0.08,
+} as const;
+
+/** Safety limits. */
+export const SAFETY_CONFIG = {
+  /** Maximum full-screen flashes per second (WCAG 2.3.1 limit is 3). */
+  MAX_FLASHES_PER_SECOND: 3,
 } as const;
 
 /** Shared slider configuration for audio parameter controls. */
@@ -12,8 +22,24 @@ export const AUDIO_SLIDER_CONFIG = {
   volume: { min: 0, max: 100, step: 1, unit: '%', label: 'Volume' },
 } as const;
 
-// Helper to get the gain value (can be overridden with volume parameter)
-export const getGain = (volume?: number) => volume ?? AUDIO_CONFIG.DEFAULT_GAIN;
+/**
+ * Get the output gain for a volume value.
+ * The value is clamped between 0 and AUDIO_CONFIG.MAX_GAIN for hearing safety.
+ */
+export const getGain = (volume?: number) => {
+  const value = volume ?? AUDIO_CONFIG.DEFAULT_GAIN;
+  return Math.min(Math.max(value, 0), AUDIO_CONFIG.MAX_GAIN);
+};
+
+/**
+ * True when a dot (and the element gap after it) is slow enough that
+ * flashing stays at or below the safe rate of 3 flashes per second.
+ */
+export function isFlashRateSafe(dotDuration: number): boolean {
+  if (!(dotDuration > 0)) return false;
+  const elementsPerSecond = 1 / (dotDuration * 2);
+  return elementsPerSecond <= SAFETY_CONFIG.MAX_FLASHES_PER_SECOND;
+}
 
 export const TIMING_CONFIG = {
   DOT_MULTIPLIER: 1.2,

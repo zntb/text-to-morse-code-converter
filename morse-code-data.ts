@@ -228,3 +228,30 @@ export const TEXT_TO_MORSE_MAP: { [key: string]: string } = {};
 for (const [char, morse] of MORSE_CODE_ENTRIES) {
   TEXT_TO_MORSE_MAP[morse] = char;
 }
+
+/**
+ * CW prosigns (procedural signals).
+ * Each prosign is sent as ONE character: there is no letter gap inside a prosign.
+ * In text input, write a prosign as a tag, for example "<AR>".
+ */
+export interface Prosign {
+  name: string;
+  meaning: string;
+  morse: string;
+}
+
+export const PROSIGNS: Prosign[] = [
+  { name: 'AR', meaning: 'End of message', morse: '.-.-.' },
+  { name: 'AS', meaning: 'Wait', morse: '.-...' },
+  { name: 'BT', meaning: 'New paragraph / separator', morse: '-...-' },
+  { name: 'KN', meaning: 'Go only (named station)', morse: '-.--.' },
+  { name: 'SK', meaning: 'End of contact', morse: '...-.-' },
+  { name: 'HH', meaning: 'Error', morse: '........' },
+  { name: 'VE', meaning: 'Understood', morse: '...-.' },
+  { name: 'SOS', meaning: 'Distress', morse: '...---...' },
+];
+
+/** Prosign name → Morse code mapping (for example AR → .-.-.) */
+export const PROSIGN_MAP: Record<string, string> = Object.fromEntries(
+  PROSIGNS.map(prosign => [prosign.name, prosign.morse]),
+);

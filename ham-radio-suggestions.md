@@ -2,47 +2,45 @@
 
 This document lists ideas to make the app more useful for amateur radio operators. It also lists safety and reliability fixes. Each item is based on the current code, for example `components/morse-converter.tsx`, `lib/morse-conversion.ts`, `components/PracticeQuiz.tsx`, and `components/MorseToTextConverter.tsx`.
 
+**Status:** Phase 1 (safety and fixes), prosigns, QSO presets, and the Q-code reference table are implemented. Remaining items are listed below for later phases.
+
 ---
 
 ## 1. High-Priority Features for Amateur Radio Operators
 
-### 1.1 Prosigns (CW procedural signals)
-Today the character map has no named prosigns. Add them as single tokens that play with **no letter gaps**:
+### 1.1 Prosigns (CW procedural signals) — Done
+Prosigns are now sent as **one Morse group** with no letter gaps. Users type them as tags in the text input:
 
-- `AA` / `AR` (end of message) `.-.-.`
-- `AS` (wait) `.-...`
-- `BT` (new paragraph / separator) `-...-`
-- `KN` (go only) `-.--.`
-- `SK` (end of contact) `...-.-`
-- `HH` (error) `........`
-- `SOS` `...---...`
-- `AR` and `AS` exist only as punctuation (`+`, `&`). Add clear names so users do not need to remember which punctuation key sends them.
+- `<AR>` (end of message) `.-.-.`
+- `<AS>` (wait) `.-...`
+- `<BT>` (new paragraph / separator) `-...-`
+- `<KN>` (go only) `-.--.`
+- `<SK>` (end of contact) `...-.-`
+- `<HH>` (error) `........`
+- `<VE>` (understood) `...-.`
+- `<SOS>` (distress) `...---...`
 
-**Where:** `morse-code-data.ts`, `lib/morse-conversion.ts`, and the playback/export timing logic in `components/morse-converter.tsx`.
+The prosigns are in `morse-code-data.ts` (`PROSIGNS`, `PROSIGN_MAP`). The conversion logic is in `lib/morse-conversion.ts` (`buildMorse`, `tokenizeWord`).
 
-### 1.2 Station profile (callsign and QSO details)
-Let each user save a small profile in local storage:
+### 1.2 Station profile (callsign and QSO details) — Partial
+The **callsign** is saved in local storage and fills the `{CALL}` placeholder in presets. If no callsign is set, presets use `N0CALL`.
 
-- Callsign
-- Name
-- QTH (location)
-- Rig, antenna, power
-- Preferred tone (Hz), speed (WPM), and volume
+Still open: name, QTH, rig, antenna, power, and remembering speed, tone, and volume.
 
-Use this profile to fill preset messages. For example, generate: `CQ CQ DE <CALL> <CALL> K`. Keep callsign validation loose, because callsign formats differ by country. Show a warning for empty or very unusual callsigns, and never block the user.
+### 1.3 QSO phrase presets — Partial
+Built-in presets now include QSO and contest messages:
 
-### 1.3 QSO phrase presets
-Replace or extend the current four presets (`SOS`, `MAYDAY`, `CQ`, `73`) with grouped, editable presets:
+- `CQ`: `CQ CQ DE {CALL} {CALL} K`
+- `CQ TEST`: `CQ TEST {CALL} {CALL} C`
+- `QRZ?`: `QRZ? DE {CALL} K`
+- `RST 599`: `UR RST 599 599`
+- `TU 73`: `TU 73 DE {CALL} <SK>`
+- `QSL 73`: `QSL 73 DE {CALL} <SK>`
+- `SOS`, `MAYDAY`, `73`, `88`
 
-- **Calling:** `CQ CQ DE <CALL> K`, `CQ TEST <CALL> <CALL> C`, `QRZ? DE <CALL> K`
-- **Exchange:** `UR RST 599 599`, `QTH <QTH>`, `NAME <NAME>`, `73`, `88`
-- **Closing:** `QSL 73 DE <CALL> SK`
-- **Emergency:** `SOS`, `MAYDAY MAYDAY MAYDAY`
-- **Contest:** `CQ TEST <CALL>`, `599 14`, `TU <CALL>`
+Still open: rename, reorder, and duplicate-name checks for custom presets.
 
-Allow rename, reorder, and duplicate-name checks. Today custom presets can only be added or deleted (`components/PresetButtons.tsx`).
-
-### 1.4 CW decode with real speed handling
+### 1.4 CW decode with real speed handling — Open
 The microphone decoder in `components/morse-converter.tsx` uses fixed timing thresholds tuned for about 20 WPM. It will misread slower or faster signals.
 
 Improve it with:
@@ -51,9 +49,8 @@ Improve it with:
 - A band-pass filter around the selected tone (for example 500–1000 Hz) instead of broadband RMS detection, to reject hum and speech.
 - Adaptive threshold from the noise floor, re-checked during listening.
 - A small confidence or signal-quality display so users know when the decode is reliable.
-- A visible error message when the microphone fails to start. Today `startAudioRecognition` only logs the error to the console.
 
-### 1.5 Decode audio files
+### 1.5 Decode audio files — Open
 The "Load Audio File" option in `components/MorseToTextConverter.tsx` is a placeholder that shows an alert. Make it work:
 
 - Decode the file with the Web Audio API (`decodeAudioData`).
@@ -61,7 +58,7 @@ The "Load Audio File" option in `components/MorseToTextConverter.tsx` is a place
 - Show detected WPM and let the user adjust it, then re-decode.
 - Support common formats (`.wav`, `.mp3`, `.ogg`, `.m4a`).
 
-### 1.6 Band-plan and frequency helper
+### 1.6 Band-plan and frequency helper — Open
 Add a reference card with common CW calling frequencies and links to the current IARU band plans. For example, well-known QRP/CW calling spots include 3.560, 7.030, 10.120, 14.060, 18.080, 21.060, and 28.060 MHz. Add a clear note that band plans differ by region and can change, and link to the official IARU source.
 
 Also show the exact transmit timing: dot length in milliseconds, letter and word gaps, and effective WPM with Farnsworth on.
@@ -115,86 +112,74 @@ Add drill sets for callsigns (common prefixes, DX calls, similar-sounding calls)
 
 ## 3. Reference and Operating Aids
 
-### 3.1 Q-codes and CW abbreviations table
-Add a searchable table with audio playback, like the current character reference (`components/CharacterReferenceTable.tsx`). Include:
+### 3.1 Q-codes and CW abbreviations table — Done
+`components/QCodeTable.tsx` shows a searchable, grouped table with audio playback (click an entry to hear it):
 
 - **Q-codes:** QRL, QRM, QRN, QRO, QRP, QRS, QRT, QRV, QRX, QRZ, QSB, QSL, QSO, QSY, QTH.
-- **Abbreviations:** 73, 88, DE, K, KN, R, BK, TU, GE, GM, GA, RST, OM, YL, XYL.
+- **Abbreviations:** 73, 88, DE, K, KN, R, BK, TU, GE, GM, GA, RST, OM, YL, XYL, ES, PSE, FB, HI, CUL.
 - **Prosigns:** from section 1.1.
-- **RST system:** short explanation of Readability, Strength, and Tone.
+- **RST system:** short explanation of Readability, Strength, and Tone (shown in the RST entry).
 
-### 3.2 Prosign playback in the reference table
-Prosigns must play as one continuous character. Do not reuse the normal letter-spacing playback path.
+Data lives in `lib/ham-reference.ts`.
 
-### 3.3 Copy as CW text formats
-Add a copy option for plain `.-` form and for Unicode `·–` form. Today the copy button copies only the plain output. Also let users paste Unicode dots and dashes into the decoder.
+### 3.2 Prosign playback in the reference table — Done
+Prosigns play as one continuous character. They do not use normal letter spacing.
 
-### 3.4 Shareable presets and settings
+### 3.3 Copy as CW text formats — Partial
+Copy as `.-` and `· —` is available in `components/MorseOutputDisplay.tsx`. Still open: let users paste Unicode dots and dashes into the decoder.
+
+### 3.4 Shareable presets and settings — Open
 Let users export and import their presets, station profile, and settings as a JSON file. This helps when moving between phone and computer.
 
 ---
 
 ## 4. User Experience Improvements
 
-- **Remember settings:** speed, tone, volume, waveform, Farnsworth, and callsign currently reset on reload. Save them in local storage like custom presets.
-- **Quick speed buttons:** add 5, 12, 15, 20, 25, and 30 WPM shortcuts next to the slider.
-- **Standard sidetone default:** the common CW sidetone is around 700 Hz. Use it as the default instead of 600 Hz.
-- **Show decoded text while typing Morse:** normalize input as the user types (collapse extra spaces, accept `/` as a word gap, accept `·` and `–`).
-- **WAV export options:** include the selected waveform (it is currently always sine), the selected repeat count, and a short lead-in tone or delay for VOX. Let users choose a sample rate (for example 44.1 kHz or 8 kHz).
-- **Progress and seek:** make the progress slider seek during playback. Today `PlaybackProgress` supports `onSeek`, but check that it is connected and tested.
-- **Mobile:** make touch targets larger, avoid hover-only playback in the character table (hover plays many characters as the pointer moves), and add a clear "play" button per cell.
+- **Remember settings:** speed, tone, volume, waveform, and Farnsworth currently reset on reload. Save them in local storage like custom presets and callsign. (Open)
+- **Quick speed buttons:** add 5, 12, 15, 20, 25, and 30 WPM shortcuts next to the slider. (Open)
+- **Standard sidetone default:** the common CW sidetone is around 700 Hz. Use it as the default instead of 600 Hz. (Open)
+- **Decoded text while typing Morse:** normalize input as the user types (collapse extra spaces, accept `/` as a word gap, accept `·` and `–`). (Open)
+- **WAV export options:** export now uses the selected waveform. Still open: repeat count, a short lead-in tone or delay for VOX, and sample rate choice (for example 44.1 kHz or 8 kHz).
+- **Progress and seek:** make the progress slider seek during playback. (Open)
+- **Mobile:** make touch targets larger, avoid hover-only playback in the character table (hover plays many characters as the pointer moves), and add a clear "play" button per cell. (Open)
 
 ---
 
 ## 5. Safe and Error-Free Operation
 
-### 5.1 Flashing light safety (important)
-Every dot and dash flashes the screen with a colored ring. At 40 WPM this is over 10 flashes per second, which can trigger seizures in people with photosensitivity. Recommended fixes:
+### 5.1 Flashing light safety — Done
+- The full-screen card flash is limited to at most 3 per second (`SAFETY_CONFIG.MAX_FLASHES_PER_SECOND`). At normal speeds the ring flash is off; the moving character highlight and the LED remain.
+- `prefers-reduced-motion` turns off flashing and CSS animations (`app/globals.css`).
+- Users can turn screen flash off in settings; the choice is saved in local storage.
 
-- Limit visual flashing to at most 3 flashes per second, or replace the full-screen flash with a steady highlight.
-- Respect `prefers-reduced-motion`: turn off flashing and scale animations when it is set.
-- Keep the LED indicator and character highlight as non-flashing cues.
-- Let users disable flashing in settings.
+### 5.2 Hearing safety — Done
+- Output gain is capped at `AUDIO_CONFIG.MAX_GAIN` (0.6) for playback and WAV export (`getGain` in `lib/constants.ts`).
+- Playback has a short soft-start ramp (`AUDIO_CONFIG.SOFT_START_TIME`).
+- Settings show a short note about hearing safety.
 
-### 5.2 Hearing safety
-- Cap maximum gain and add a limiter so square and sawtooth waves cannot produce sudden loud output.
-- Soft-start volume when playback begins and remember the last safe volume.
-- Add a short note in settings: loud tones can damage hearing, especially with headphones.
+### 5.3 Do not ask for the microphone on page load — Done
+- Device listing on mount and on `devicechange` does not call `getUserMedia`.
+- Permission is requested only after a user action: **Start Listening**, **Test Microphone**, or **Refresh**.
+- Device labels are loaded after permission is granted.
+- The microphone is released on stop, on error, on mode change, and on unmount.
 
-### 5.3 Do not ask for the microphone on page load
-`enumerateAudioDevices` calls `getUserMedia` when the app mounts. This shows a permission prompt before the user chooses microphone mode and may fail without a user action.
+### 5.4 Fix the destructive Escape key — Done
+- `Escape` now stops playback only. Text and settings stay unchanged.
+- A full reset still uses the `ResetDialog` confirmation.
+- After a reset, a message offers **Undo** to restore the text and settings.
 
-- Ask for microphone access only after the user clicks "Start Listening" or "Test Microphone".
-- Show a device list with generic names until permission is granted.
-- Explain why access is needed.
-- Release the microphone in all cases (stop, mode switch, error, unmount).
+### 5.5 Report errors to the user — Done
+- A bottom status notice (`components/StatusNotice.tsx`) shows errors for: microphone start or permission problems, device listing, upload file too large, file read/decode failure, WAV export failure, download failure, missing audio support, and playback failure.
+- `app/error.tsx` shows a recovery screen with a **Try again** button.
+- Still open: show an error when copying to the clipboard fails.
 
-### 5.4 Fix the destructive Escape key
-Pressing `Escape` currently aborts playback **and clears the input text and resets the speed** without confirmation. A user can lose a long text by mistake.
+### 5.6 Handle unknown characters clearly — Done
+- A visible warning lists the characters that have no Morse code and are not sent.
+- In the Morse output, `?` marks an unsupported character with a red wavy underline and a tooltip. A real question mark is sent as `..--..`, so `?` is never valid Morse output.
+- Whitespace (including newlines and tabs) is treated as a word gap.
+- Unsupported characters do not play as tones in playback or WAV export.
 
-- Make `Escape` stop playback only.
-- For a full reset, use the existing `ResetDialog` confirmation.
-- Add an undo option for cleared text.
-
-### 5.5 Report errors to the user
-Several failures only go to `console.error` or are silently ignored:
-
-- Microphone start failures during recognition.
-- Upload files larger than 1 MB (currently ignored with a console warning).
-- File decode failures.
-- WAV export failures.
-- AudioContext initialization failures.
-
-Add a visible toast or status message for each failure, with a short cause and the next step. Add an error boundary around the app (`app/error.tsx`), since the README mentions error boundaries but no error page exists.
-
-### 5.6 Handle unknown characters clearly
-`convertToMorse` maps unsupported characters to `?`, and `?` is also a valid Morse character (`..--..`). Users cannot tell "unknown character" from a real question mark.
-
-- Show a warning that lists unsupported characters.
-- Render unsupported characters as a distinct marker, for example `[?]` or a highlighted gap.
-- Strip or replace unsupported characters during WAV export and playback so the output stays correct.
-
-### 5.7 Make the decoder input forgiving
+### 5.7 Make the decoder input forgiving — Open
 In `convertToText`, unknown code returns `?` and word gaps must be exactly ` / `. Improve it:
 
 - Accept ` / `, `/`, `|`, and multiple spaces as word gaps.
@@ -203,14 +188,14 @@ In `convertToText`, unknown code returns `?` and word gaps must be exactly ` / `
 - Show the invalid tokens so the user can fix them.
 - Add a "reversed" or invalid-code indicator instead of a bare `?`.
 
-### 5.8 Protect against long input and crashes
+### 5.8 Protect against long input and crashes — Open
 `playAllTonesScheduled` creates one oscillator and gain node for every element up front. A long text at low WPM creates thousands of nodes and can freeze the tab.
 
 - Limit input length with a clear message, or schedule audio in chunks (a few seconds ahead).
 - Show a time estimate before playback of long text.
 - Add a cancel button for long WAV exports and show render progress.
 
-### 5.9 Safe local storage
+### 5.9 Safe local storage — Open
 `useLocalStorage` reads JSON without checking the shape or version. A changed or corrupted entry can break the app (for example, a preset entry that is not an array).
 
 - Validate stored data and fall back to defaults on mismatch.
@@ -218,36 +203,33 @@ In `convertToText`, unknown code returns `?` and word gaps must be exactly ` / `
 - Limit history entries, preset count, and preset length.
 - Handle quota errors and offer a "Clear saved data" button.
 
-### 5.10 Audio context cleanup
-Several components create their own `AudioContext` (`MorseToTextConverter` paths, test microphone, decoder). Browsers limit the number of contexts per page. Reuse one shared context where possible, and close temporary ones on stop and unmount.
+### 5.10 Audio context cleanup — Open
+Several components create their own `AudioContext` (decoder, test microphone, reference playback). Browsers limit the number of contexts per page. Reuse one shared context where possible, and close temporary ones on stop and unmount.
 
-### 5.11 Accessibility and clarity
-- Announce playback status and decode results with `aria-live`.
-- Label every slider, select, and icon button for screen readers.
-- Do not use color alone to mean dot or dash; add a shape or text cue.
-- Check keyboard focus order on mobile sheets.
-- Make sure the contrast of muted text and flash colors meets WCAG AA.
+### 5.11 Accessibility and clarity — Partial
+- Status notices use `role="alert"` / `role="status"` and `aria-live`.
+- Still open: label every slider, select, and icon button for screen readers; do not use color alone to mean dot or dash; check keyboard focus order on mobile sheets; check contrast of muted text and flash colors.
 
-### 5.12 Tests for the new logic
-Add unit tests for:
+### 5.12 Tests for the new logic — Partial
+Added tests for:
 
-- Prosign timing (no letter gaps inside a prosign).
-- Unicode and flexible separator decoding.
-- Unknown-character handling.
-- WAV export with each waveform.
-- Decoder speed handling.
+- Gain cap and flash-rate safety (`__tests__/lib/constants.test.ts`).
+- Prosign conversion, tokenizing, mapping, and unsupported characters (`__tests__/lib/morse-conversion.test.ts`).
+- Prosign and Q-code reference data (`__tests__/lib/ham-reference.test.ts`).
+- Q-code table render, search, filtering, and playback (`__tests__/components/QCodeTable.test.tsx`).
+- Microphone permission on user action and visible recognition errors (`__tests__/components/MorseToTextConverter.test.tsx`).
 
-Add end-to-end checks for microphone permission denied, upload too large, and file format errors.
+Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 
 ---
 
 ## 6. Suggested Order
 
-| Phase | Items | Why first |
+| Phase | Items | Status |
 | --- | --- | --- |
-| 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Prevents harm and data loss, and removes misleading behavior |
-| 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Direct value on the air |
-| 3. Practice | Listening mode, Koch order, noise/fading, QSO simulator, keyboard keyer | Helps operators train real skills |
-| 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Completes the experience |
+| 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
+| 2. Core ham features | Prosigns, callsign profile, QSO presets, Q-code table, better decoder | Mostly done (decoder speed handling and audio-file decode remain) |
+| 3. Practice | Listening mode, Koch order, noise/fading, QSO simulator, keyboard keyer | Open |
+| 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Open |
 
-Each phase is small enough to ship and test on its own. Start with Phase 1, because several items there are safety issues.
+Start with the remaining decoder work in Phase 2, then the listening practice in Phase 3.

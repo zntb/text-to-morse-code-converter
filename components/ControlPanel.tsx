@@ -43,6 +43,9 @@ interface ControlPanelProps {
   isBottomSheet?: boolean;
   useFarnsworthTiming?: boolean;
   setUseFarnsworthTiming?: (val: boolean) => void;
+  flashingEnabled?: boolean;
+  setFlashingEnabled?: (val: boolean) => void;
+  reducedMotion?: boolean;
 }
 
 export default function ControlPanel({
@@ -69,6 +72,9 @@ export default function ControlPanel({
   isBottomSheet = false,
   useFarnsworthTiming = false,
   setUseFarnsworthTiming,
+  flashingEnabled = true,
+  setFlashingEnabled,
+  reducedMotion = false,
 }: ControlPanelProps) {
   const hasContent = morseCode.trim();
   const touchStartX = useRef<number | null>(null);
@@ -369,6 +375,26 @@ export default function ControlPanel({
           isBottomSheet={isBottomSheet}
         />
       )}
+
+      {/* Screen flash toggle */}
+      {setFlashingEnabled && (
+        <SwitchToggle
+          id='flash-toggle'
+          checked={flashingEnabled && !reducedMotion}
+          onCheckedChange={setFlashingEnabled}
+          label={
+            reducedMotion
+              ? 'Screen flash (off: reduced motion is on)'
+              : 'Screen flash (slow speeds only)'
+          }
+          isBottomSheet={isBottomSheet}
+        />
+      )}
+
+      <p className='text-xs text-muted-foreground'>
+        Volume is capped for hearing safety. Loud tones can damage hearing,
+        especially with headphones. Screen flash is limited to 3 per second.
+      </p>
     </div>
   );
 }

@@ -10,9 +10,9 @@ describe('ConverterFooter', () => {
     expect(screen.getByText(/Esc/i)).toBeInTheDocument();
   });
 
-  it('renders play/pause and reset descriptions', () => {
+  it('renders play/pause and stop descriptions', () => {
     render(<ConverterFooter />);
     expect(screen.getByText(/play\/pause/i)).toBeInTheDocument();
-    expect(screen.getByText(/reset/i)).toBeInTheDocument();
+    expect(screen.getByText(/stop playback/i)).toBeInTheDocument();
   });
 });

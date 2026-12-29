@@ -1,15 +1,41 @@
 import {
   calculateTiming,
   getGain,
+  isFlashRateSafe,
   AUDIO_CONFIG,
   TIMING_CONFIG,
+  SAFETY_CONFIG,
 } from '@/lib/constants';
 
 describe('AUDIO_CONFIG', () => {
   it('has expected default values', () => {
     expect(AUDIO_CONFIG.DEFAULT_GAIN).toBe(0.2);
+    expect(AUDIO_CONFIG.MAX_GAIN).toBe(0.6);
     expect(AUDIO_CONFIG.FFT_SIZE).toBe(1024);
     expect(AUDIO_CONFIG.FADE_TIME).toBe(0.01);
+    expect(AUDIO_CONFIG.SOFT_START_TIME).toBeGreaterThan(0);
+  });
+});
+
+describe('SAFETY_CONFIG', () => {
+  it('limits flashes to 3 per second', () => {
+    expect(SAFETY_CONFIG.MAX_FLASHES_PER_SECOND).toBe(3);
+  });
+});
+
+describe('isFlashRateSafe', () => {
+  it('is safe for slow dots (5 WPM)', () => {
+    expect(isFlashRateSafe(calculateTiming(5, false).dotDuration)).toBe(true);
+  });
+
+  it('is not safe for fast dots (15 WPM and above)', () => {
+    expect(isFlashRateSafe(calculateTiming(15, false).dotDuration)).toBe(false);
+    expect(isFlashRateSafe(calculateTiming(40, false).dotDuration)).toBe(false);
+  });
+
+  it('returns false for invalid durations', () => {
+    expect(isFlashRateSafe(0)).toBe(false);
+    expect(isFlashRateSafe(-1)).toBe(false);
   });
 });
 
@@ -33,8 +59,13 @@ describe('TIMING_CONFIG', () => {
 describe('getGain', () => {
   it('returns the provided volume value', () => {
     expect(getGain(0.5)).toBe(0.5);
-    expect(getGain(1)).toBe(1);
     expect(getGain(0)).toBe(0);
+  });
+
+  it('clamps volume to the safe maximum gain', () => {
+    expect(getGain(1)).toBe(AUDIO_CONFIG.MAX_GAIN);
+    expect(getGain(5)).toBe(AUDIO_CONFIG.MAX_GAIN);
+    expect(getGain(-1)).toBe(0);
   });
 
   it('falls back to DEFAULT_GAIN when no volume is provided', () => {
