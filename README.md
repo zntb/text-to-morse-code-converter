@@ -64,8 +64,9 @@ A modern, feature-rich web application for converting text to Morse code with re
 ### 📻 Amateur Radio Features
 
 - **Prosigns**: Type prosign tags such as `<AR>`, `<AS>`, `<BT>`, `<KN>`, `<SK>`, `<HH>`, `<VE>`, and `<SOS>`. Each plays as one character with no inner letter gap.
-- **Station Callsign**: Save your callsign. QSO presets fill in `{CALL}` (or use `N0CALL` if empty).
-- **QSO Presets**: CQ, CQ TEST, QRZ?, RST 599, TU 73, QSL 73, SOS, MAYDAY, 73, 88, and custom presets.
+- **Station Profile**: Save your callsign, name, QTH, rig, antenna, and power. QSO presets fill in `{CALL}`, `{NAME}`, `{QTH}`, `{RIG}`, `{ANT}`, and `{PWR}` from the profile.
+- **Saved Settings**: Speed, tone frequency, and volume are saved on this device and restored on reload.
+- **QSO Presets**: CQ, CQ TEST, QRZ?, RST 599, QSO, NAME/QTH, RIG/ANT/PWR, TU 73, QSL 73, SOS, MAYDAY, 73, 88, and custom presets.
 - **Q-Code & CW Abbreviation Table**: Searchable table of common Q-codes, abbreviations, and prosigns. Click an entry to hear its Morse code.
 - **Hearing Safety**: Output volume is capped, playback has a soft start, and settings show a hearing safety note.
 

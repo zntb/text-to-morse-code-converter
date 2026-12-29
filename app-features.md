@@ -106,10 +106,12 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Each prosign is sent as one Morse group with no inner letter gap
 - Conversion and index mapping are in `lib/morse-conversion.ts` (`buildMorse`)
 
-### QSO Presets and Callsign
-- Saved callsign in local storage (`morse-callsign`)
-- QSO presets: `CQ CQ DE {CALL} {CALL} K`, `CQ TEST`, `QRZ?`, `UR RST 599 599`, `TU 73 ... <SK>`, `QSL 73 ... <SK>`, plus SOS, MAYDAY, 73, 88
-- `{CALL}` is replaced with the station callsign, or `N0CALL` if empty
+### Station Profile and QSO Presets
+- Saved station profile in local storage (`morse-station-profile`): callsign, name, QTH, rig, antenna, power
+- Collapsible **Station profile** form in the Input card (`components/StationProfileForm.tsx`)
+- QSO presets: `CQ CQ DE {CALL} {CALL} K`, `CQ TEST`, `QRZ?`, `UR RST 599 599`, `QSO` (`NAME {NAME} QTH {QTH}`), `NAME/QTH`, `RIG/ANT/PWR`, `TU 73 ... <SK>`, `QSL 73 ... <SK>`, plus SOS, MAYDAY, 73, 88
+- Placeholders `{CALL}`, `{NAME}`, `{QTH}`, `{RIG}`, `{ANT}`, `{PWR}` are filled from the profile; empty fields use clear fallbacks such as `N0CALL`
+- Speed, tone frequency, and volume are saved on this device and restored on reload
 
 ### Q-Code and CW Abbreviation Reference
 - New `components/QCodeTable.tsx` with search, group filters, and click-to-play audio

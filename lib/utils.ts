@@ -68,6 +68,22 @@ export function formatTimestamp(timestamp: number): string {
 }
 
 /**
+ * Return a single-value number array for a slider setting.
+ * Falls back to the default when the stored value is missing or not a number,
+ * and clamps the value to the allowed range.
+ */
+export function normalizeNumberArray(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+): number[] {
+  const candidate = Array.isArray(value) ? Number(value[0]) : NaN;
+  if (!Number.isFinite(candidate)) return [fallback];
+  return [Math.min(Math.max(candidate, min), max)];
+}
+
+/**
  * Truncate text to a maximum length, appending ellipsis if truncated.
  */
 export function truncateText(text: string, maxLength: number = 30): string {

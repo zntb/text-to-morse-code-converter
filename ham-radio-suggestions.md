@@ -22,10 +22,12 @@ Prosigns are now sent as **one Morse group** with no letter gaps. Users type the
 
 The prosigns are in `morse-code-data.ts` (`PROSIGNS`, `PROSIGN_MAP`). The conversion logic is in `lib/morse-conversion.ts` (`buildMorse`, `tokenizeWord`).
 
-### 1.2 Station profile (callsign and QSO details) — Partial
-The **callsign** is saved in local storage and fills the `{CALL}` placeholder in presets. If no callsign is set, presets use `N0CALL`.
+### 1.2 Station profile (callsign and QSO details) — Done
+The station profile saves **callsign, name, QTH, rig, antenna, and power** in local storage. Open the collapsible **Station profile** form in the Input card to edit it (`components/StationProfileForm.tsx`).
 
-Still open: name, QTH, rig, antenna, power, and remembering speed, tone, and volume.
+- Presets fill the placeholders `{CALL}`, `{NAME}`, `{QTH}`, `{RIG}`, `{ANT}`, and `{PWR}` from the profile.
+- Empty fields use clear fallback words, for example `N0CALL` for the callsign and `NAME` / `QTH` for the others.
+- Speed, tone (frequency), and volume are also saved on this device and restored on reload. Stored values are checked and clamped to the allowed range.
 
 ### 1.3 QSO phrase presets — Partial
 Built-in presets now include QSO and contest messages:
@@ -34,6 +36,9 @@ Built-in presets now include QSO and contest messages:
 - `CQ TEST`: `CQ TEST {CALL} {CALL} C`
 - `QRZ?`: `QRZ? DE {CALL} K`
 - `RST 599`: `UR RST 599 599`
+- `QSO`: `UR RST 599 599 NAME {NAME} QTH {QTH} K`
+- `NAME/QTH`: `NAME {NAME} QTH {QTH}`
+- `RIG/ANT/PWR`: `RIG {RIG} ANT {ANT} PWR {PWR}`
 - `TU 73`: `TU 73 DE {CALL} <SK>`
 - `QSL 73`: `QSL 73 DE {CALL} <SK>`
 - `SOS`, `MAYDAY`, `73`, `88`
@@ -135,7 +140,7 @@ Let users export and import their presets, station profile, and settings as a JS
 
 ## 4. User Experience Improvements
 
-- **Remember settings:** speed, tone, volume, waveform, and Farnsworth currently reset on reload. Save them in local storage like custom presets and callsign. (Open)
+- **Remember settings:** speed, tone, and volume are now saved on this device. Still open: waveform, Farnsworth, and repeat. (Partial)
 - **Quick speed buttons:** add 5, 12, 15, 20, 25, and 30 WPM shortcuts next to the slider. (Open)
 - **Standard sidetone default:** the common CW sidetone is around 700 Hz. Use it as the default instead of 600 Hz. (Open)
 - **Decoded text while typing Morse:** normalize input as the user types (collapse extra spaces, accept `/` as a word gap, accept `·` and `–`). (Open)
@@ -228,7 +233,7 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | Phase | Items | Status |
 | --- | --- | --- |
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
-| 2. Core ham features | Prosigns, callsign profile, QSO presets, Q-code table, better decoder | Mostly done (decoder speed handling and audio-file decode remain) |
+| 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (decoder speed handling and audio-file decode remain) |
 | 3. Practice | Listening mode, Koch order, noise/fading, QSO simulator, keyboard keyer | Open |
 | 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Open |
 

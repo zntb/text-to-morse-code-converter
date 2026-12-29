@@ -16,14 +16,26 @@ interface PresetButtonsProps {
   onSavePreset: (name: string, text: string) => void;
 }
 
-// Built-in preset messages. {CALL} is replaced with the station callsign.
-const BUILT_IN_PRESETS: PresetMessage[] = [
+// Built-in preset messages. Profile placeholders such as {CALL} and {QTH}
+// are filled from the saved station profile when the preset is applied.
+export const BUILT_IN_PRESETS: PresetMessage[] = [
   { id: 'sos', name: 'SOS', text: 'SOS' },
   { id: 'mayday', name: 'MAYDAY', text: 'MAYDAY' },
   { id: 'cq', name: 'CQ', text: 'CQ CQ DE {CALL} {CALL} K' },
   { id: 'cq-test', name: 'CQ TEST', text: 'CQ TEST {CALL} {CALL} C' },
   { id: 'qrz', name: 'QRZ?', text: 'QRZ? DE {CALL} K' },
   { id: 'rst', name: 'RST 599', text: 'UR RST 599 599' },
+  {
+    id: 'qso',
+    name: 'QSO',
+    text: 'UR RST 599 599 NAME {NAME} QTH {QTH} K',
+  },
+  { id: 'nameqth', name: 'NAME/QTH', text: 'NAME {NAME} QTH {QTH}' },
+  {
+    id: 'station',
+    name: 'RIG/ANT/PWR',
+    text: 'RIG {RIG} ANT {ANT} PWR {PWR}',
+  },
   { id: 'tu73', name: 'TU 73', text: 'TU 73 DE {CALL} <SK>' },
   { id: 'qsl73', name: 'QSL 73', text: 'QSL 73 DE {CALL} <SK>' },
   { id: '73', name: '73', text: '73' },

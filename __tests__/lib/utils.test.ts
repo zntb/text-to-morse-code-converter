@@ -1,4 +1,4 @@
-import { debounce, cn } from '@/lib/utils';
+import { debounce, cn, normalizeNumberArray } from '@/lib/utils';
 
 describe('cn', () => {
   it('joins class names', () => {
@@ -75,5 +75,22 @@ describe('debounce', () => {
     jest.advanceTimersByTime(300);
 
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('normalizeNumberArray', () => {
+  it('keeps a valid value in range', () => {
+    expect(normalizeNumberArray([25], 15, 5, 40)).toEqual([25]);
+  });
+
+  it('clamps values outside the range', () => {
+    expect(normalizeNumberArray([100], 15, 5, 40)).toEqual([40]);
+    expect(normalizeNumberArray([1], 15, 5, 40)).toEqual([5]);
+  });
+
+  it('returns the fallback for invalid values', () => {
+    expect(normalizeNumberArray(undefined, 15, 5, 40)).toEqual([15]);
+    expect(normalizeNumberArray([], 15, 5, 40)).toEqual([15]);
+    expect(normalizeNumberArray(['bad'], 15, 5, 40)).toEqual([15]);
   });
 });

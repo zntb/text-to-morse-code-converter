@@ -40,12 +40,25 @@ import PlaybackProgress from './PlaybackProgress';
 import CharacterReferenceTable from './CharacterReferenceTable';
 import QCodeTable from './QCodeTable';
 import StatusNotice from './StatusNotice';
-import { debounce, sleep, getMicrophoneErrorMessage } from '@/lib/utils';
+import StationProfileForm from './StationProfileForm';
+import {
+  debounce,
+  sleep,
+  getMicrophoneErrorMessage,
+  normalizeNumberArray,
+} from '@/lib/utils';
 import type { PresetMessage, StatusNotice as StatusNoticeType } from '@/lib/types';
+import {
+  applyStationProfile,
+  DEFAULT_STATION_PROFILE,
+  normalizeStationProfile,
+  type StationProfile,
+} from '@/lib/station-profile';
 import { useConversionHistory } from '@/lib/useConversionHistory';
 import HistoryDropdown from '@/components/HistoryDropdown';
 import {
   AUDIO_CONFIG,
+  AUDIO_SLIDER_CONFIG,
   TIMING_CONFIG,
   getGain,
   calculateTiming,
@@ -60,7 +73,22 @@ export default function Converter() {
   // --- State Management ---
   const [inputText, setInputText] = useState('');
   const [isPlaying, setIsPlaying] = useState(false);
-  const [speed, setSpeed] = useState([15]);
+  // Speed, tone, and volume are saved on this device.
+  const [storedSpeed, setStoredSpeed] = useLocalStorage<number[]>(
+    'morse-speed',
+    [15],
+  );
+  const speed = useMemo(
+    () =>
+      normalizeNumberArray(
+        storedSpeed,
+        15,
+        AUDIO_SLIDER_CONFIG.speed.min,
+        AUDIO_SLIDER_CONFIG.speed.max,
+      ),
+    [storedSpeed],
+  );
+  const setSpeed = setStoredSpeed;
   const [repeat, setRepeat] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState<number | null>(null);
   const [currentTextIndex, setCurrentTextIndex] = useState<number | null>(null);
@@ -75,9 +103,44 @@ export default function Converter() {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [notice, setNotice] = useState<StatusNoticeType | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
-  const [callsign, setCallsign] = useLocalStorage<string>('morse-callsign', '');
-  const [frequency, setFrequency] = useState([600]);
-  const [volume, setVolume] = useState([20]);
+  const [storedProfile, setStoredProfile] = useLocalStorage<unknown>(
+    'morse-station-profile',
+    DEFAULT_STATION_PROFILE,
+  );
+  const profile = useMemo(
+    () => normalizeStationProfile(storedProfile),
+    [storedProfile],
+  );
+  const [storedFrequency, setStoredFrequency] = useLocalStorage<number[]>(
+    'morse-frequency',
+    [600],
+  );
+  const frequency = useMemo(
+    () =>
+      normalizeNumberArray(
+        storedFrequency,
+        600,
+        AUDIO_SLIDER_CONFIG.frequency.min,
+        AUDIO_SLIDER_CONFIG.frequency.max,
+      ),
+    [storedFrequency],
+  );
+  const setFrequency = setStoredFrequency;
+  const [storedVolume, setStoredVolume] = useLocalStorage<number[]>(
+    'morse-volume',
+    [20],
+  );
+  const volume = useMemo(
+    () =>
+      normalizeNumberArray(
+        storedVolume,
+        20,
+        AUDIO_SLIDER_CONFIG.volume.min,
+        AUDIO_SLIDER_CONFIG.volume.max,
+      ),
+    [storedVolume],
+  );
+  const setVolume = setStoredVolume;
   const [waveform, setWaveform] = useState<
     'sine' | 'square' | 'sawtooth' | 'triangle'
   >('sine');
@@ -166,13 +229,23 @@ export default function Converter() {
     [setCustomPresets],
   );
 
-  // Apply preset message and fill in the station callsign
+  // Update one field of the saved station profile
+  const updateProfileField = useCallback(
+    (field: keyof StationProfile, value: string) => {
+      setStoredProfile((prev: unknown) => ({
+        ...normalizeStationProfile(prev),
+        [field]: value,
+      }));
+    },
+    [setStoredProfile],
+  );
+
+  // Apply preset message and fill in station profile placeholders
   const applyPreset = useCallback(
     (text: string) => {
-      const call = callsign.trim().toUpperCase() || 'N0CALL';
-      setInputText(text.replace(/\{CALL\}/g, call));
+      setInputText(applyStationProfile(text, profile));
     },
-    [callsign],
+    [profile],
   );
 
   // Audio recognition state
@@ -1599,31 +1672,14 @@ export default function Converter() {
                     </div>
                   </CardHeader>
                   <CardContent className='space-y-4'>
-                    <div className='flex flex-wrap items-end gap-3'>
-                      <div className='flex flex-col gap-1'>
-                        <label
-                          htmlFor='callsign-input'
-                          className='text-xs font-medium text-muted-foreground'
-                        >
-                          Your callsign (for QSO presets)
-                        </label>
-                        <input
-                          id='callsign-input'
-                          type='text'
-                          value={callsign}
-                          onChange={e =>
-                            setCallsign(e.target.value.toUpperCase())
-                          }
-                          placeholder='N0CALL'
-                          maxLength={16}
-                          className='h-8 w-40 rounded-md border border-input bg-background px-2 text-sm font-mono'
-                        />
-                      </div>
-                      <p className='text-xs text-muted-foreground'>
-                        Type prosigns as tags, for example &lt;AR&gt;,
-                        &lt;SK&gt;, &lt;KN&gt;.
-                      </p>
-                    </div>
+                    <StationProfileForm
+                      profile={profile}
+                      onChange={updateProfileField}
+                    />
+                    <p className='text-xs text-muted-foreground'>
+                      Type prosigns as tags, for example &lt;AR&gt;,
+                      &lt;SK&gt;, &lt;KN&gt;.
+                    </p>
                     <div className='flex items-center justify-between gap-4'>
                       <PresetButtons
                         customPresets={customPresets}

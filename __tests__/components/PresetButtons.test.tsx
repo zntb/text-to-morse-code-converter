@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import PresetButtons from '@/components/PresetButtons';
+import PresetButtons, { BUILT_IN_PRESETS } from '@/components/PresetButtons';
 
 describe('PresetButtons', () => {
   const defaultProps = {
@@ -37,6 +37,16 @@ describe('PresetButtons', () => {
     );
     fireEvent.click(screen.getByText('SOS'));
     expect(onApplyPreset).toHaveBeenCalledWith('SOS');
+  });
+
+  it('includes QSO presets that use station profile placeholders', () => {
+    const byName = Object.fromEntries(
+      BUILT_IN_PRESETS.map(preset => [preset.name, preset.text]),
+    );
+    expect(byName['CQ']).toContain('{CALL}');
+    expect(byName['QSO']).toContain('{NAME}');
+    expect(byName['QSO']).toContain('{QTH}');
+    expect(byName['RIG/ANT/PWR']).toBe('RIG {RIG} ANT {ANT} PWR {PWR}');
   });
 
   it('renders Add Custom button', () => {
