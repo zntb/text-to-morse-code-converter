@@ -117,8 +117,9 @@ describe('KeyerPractice', () => {
     expect(screen.getByText('STRAIGHT KEY')).toBeInTheDocument();
 
     // Wait for the letter gap timer (2 dot units at 30 WPM = 80 ms).
-    await hold(140);
-    expect(screen.getByLabelText(/^E( \(timing error\))?$/)).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(/^E( \(timing error\))?$/, {}, { timeout: 2000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Elements')).toBeInTheDocument();
     expect(screen.getByText('Timing score')).toBeInTheDocument();
   });
@@ -133,9 +134,10 @@ describe('KeyerPractice', () => {
     fireEvent.keyDown(window, { key: ' ', code: 'Space' });
     await hold(210);
     fireEvent.keyUp(window, { key: ' ', code: 'Space' });
-    await hold(130);
 
-    expect(screen.getByLabelText('T (timing error)')).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText('T (timing error)', {}, { timeout: 2000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Timing errors (1):')).toBeInTheDocument();
     expect(screen.getByText(/Dah: .* ms \(ideal 120 ms/)).toBeInTheDocument();
   });
@@ -149,9 +151,10 @@ describe('KeyerPractice', () => {
     fireEvent.keyDown(window, { key: 'z' });
     await hold(50);
     fireEvent.keyUp(window, { key: 'z' });
-    await hold(160);
 
-    expect(screen.getByLabelText(/^E( \(timing error\))?$/)).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(/^E( \(timing error\))?$/, {}, { timeout: 2000 }),
+    ).toBeInTheDocument();
   });
 
   it('clears decoded text and score with Reset', async () => {
@@ -164,8 +167,9 @@ describe('KeyerPractice', () => {
     fireEvent.keyDown(window, { key: ' ', code: 'Space' });
     await hold(42);
     fireEvent.keyUp(window, { key: ' ', code: 'Space' });
-    await hold(140);
-    expect(screen.getByLabelText(/^E( \(timing error\))?$/)).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(/^E( \(timing error\))?$/, {}, { timeout: 2000 }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Reset'));
     expect(

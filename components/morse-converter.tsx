@@ -90,6 +90,22 @@ import {
   smoothConfidence,
   updateNoiseFloor,
 } from '@/lib/morse-decoder';
+import {
+  buildShareFile,
+  parseShareFile,
+  SHARE_FILE_MAX_BYTES,
+  summarizeShareImport,
+} from '@/lib/share-settings';
+
+function readShareFileText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () =>
+      reject(reader.error ?? new Error('Could not read file'));
+    reader.readAsText(file);
+  });
+}
 
 export default function Converter() {
   // --- State Management ---
@@ -1641,6 +1657,134 @@ export default function Converter() {
     }
   }, [inputText, morseCode, notifyError]);
 
+  // Export custom presets, station profile, and settings as one JSON file.
+  const handleExportShare = useCallback(() => {
+    try {
+      const shareFile = buildShareFile({
+        stationProfile: profile,
+        customPresets,
+        settings: {
+          speed: speed[0],
+          frequency: frequency[0],
+          volume: volume[0],
+          receiveWpm,
+          waveform,
+          repeat,
+          useFarnsworthTiming,
+          flashingEnabled,
+        },
+      });
+      const blob = new Blob([`${JSON.stringify(shareFile, null, 2)}\n`], {
+        type: 'application/json;charset=utf-8',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.download = `morse_settings_${new Date()
+        .toISOString()
+        .replace(/[:.]/g, '-')}.json`;
+      link.href = url;
+      link.style.display = 'none';
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setTimeout(() => URL.revokeObjectURL(url), 100);
+      showNotice({
+        type: 'success',
+        message: 'Presets and settings exported as a JSON file.',
+      });
+    } catch (error) {
+      console.error('Settings export failed:', error);
+      notifyError('Could not export presets and settings. Please try again.');
+    }
+  }, [
+    profile,
+    customPresets,
+    speed,
+    frequency,
+    volume,
+    receiveWpm,
+    waveform,
+    repeat,
+    useFarnsworthTiming,
+    flashingEnabled,
+    showNotice,
+    notifyError,
+  ]);
+
+  // Import custom presets, station profile, and settings from a JSON file.
+  const handleImportShare = useCallback(
+    async (file: File) => {
+      if (file.size > SHARE_FILE_MAX_BYTES) {
+        notifyError(
+          'That file is too large. Choose a settings JSON file from this app.',
+        );
+        return;
+      }
+
+      try {
+        const text = await readShareFileText(file);
+        const result = parseShareFile(text);
+        if (!result.ok) {
+          notifyError(result.error);
+          return;
+        }
+
+        const data = result.data;
+        if (data.customPresets !== undefined) {
+          setCustomPresets(data.customPresets);
+        }
+        if (data.stationProfile !== undefined) {
+          setStoredProfile(data.stationProfile);
+        }
+        if (data.settings) {
+          const imported = data.settings;
+          if (imported.speed !== undefined) setSpeed([imported.speed]);
+          if (imported.frequency !== undefined) {
+            setFrequency([imported.frequency]);
+          }
+          if (imported.volume !== undefined) setVolume([imported.volume]);
+          if (imported.receiveWpm !== undefined) {
+            setReceiveWpm([imported.receiveWpm]);
+          }
+          if (imported.waveform !== undefined) {
+            setWaveform(imported.waveform);
+          }
+          if (imported.repeat !== undefined) setRepeat(imported.repeat);
+          if (imported.useFarnsworthTiming !== undefined) {
+            setUseFarnsworthTiming(imported.useFarnsworthTiming);
+          }
+          if (imported.flashingEnabled !== undefined) {
+            setFlashingEnabled(imported.flashingEnabled);
+          }
+        }
+
+        showNotice({
+          type: 'success',
+          message: summarizeShareImport(data),
+        });
+      } catch (error) {
+        console.error('Settings import failed:', error);
+        notifyError(
+          'Could not read this file. Choose a settings JSON file exported from this app.',
+        );
+      }
+    },
+    [
+      notifyError,
+      setCustomPresets,
+      setStoredProfile,
+      setSpeed,
+      setFrequency,
+      setVolume,
+      setReceiveWpm,
+      setFlashingEnabled,
+      showNotice,
+    ],
+  );
+
   // Clear the input from the Reset button. Keep a snapshot so the user can undo.
   const handleResetInput = useCallback(
     (value: string) => {
@@ -2012,6 +2156,8 @@ export default function Converter() {
                       flashingEnabled={flashingEnabled}
                       setFlashingEnabled={setFlashingEnabled}
                       reducedMotion={prefersReducedMotion}
+                      onExportShare={handleExportShare}
+                      onImportShare={handleImportShare}
                     />
                   </CardContent>
                 </Card>
@@ -2064,6 +2210,8 @@ export default function Converter() {
                   flashingEnabled={flashingEnabled}
                   setFlashingEnabled={setFlashingEnabled}
                   reducedMotion={prefersReducedMotion}
+                  onExportShare={handleExportShare}
+                  onImportShare={handleImportShare}
                 />
               </div>
             </SheetContent>

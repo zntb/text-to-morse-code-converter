@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import ResetDialog from './reset-dialog';
 import SwitchToggle from './SwitchToggle';
+import ShareSettingsSection from './ShareSettingsSection';
 import React, { useRef, useCallback } from 'react';
 
 type WaveformType = 'sine' | 'square' | 'sawtooth' | 'triangle';
@@ -46,6 +47,10 @@ interface ControlPanelProps {
   flashingEnabled?: boolean;
   setFlashingEnabled?: (val: boolean) => void;
   reducedMotion?: boolean;
+  /** Export presets, station profile, and settings as a JSON file. */
+  onExportShare?: () => void;
+  /** Import a JSON file with presets, station profile, and settings. */
+  onImportShare?: (file: File) => void | Promise<void>;
 }
 
 export default function ControlPanel({
@@ -75,6 +80,8 @@ export default function ControlPanel({
   flashingEnabled = true,
   setFlashingEnabled,
   reducedMotion = false,
+  onExportShare,
+  onImportShare,
 }: ControlPanelProps) {
   const hasContent = morseCode.trim();
   const touchStartX = useRef<number | null>(null);
@@ -387,6 +394,14 @@ export default function ControlPanel({
               ? 'Screen flash (off: reduced motion is on)'
               : 'Screen flash (slow speeds only)'
           }
+          isBottomSheet={isBottomSheet}
+        />
+      )}
+
+      {onExportShare && onImportShare && (
+        <ShareSettingsSection
+          onExport={onExportShare}
+          onImport={onImportShare}
           isBottomSheet={isBottomSheet}
         />
       )}

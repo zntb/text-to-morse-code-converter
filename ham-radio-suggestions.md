@@ -2,7 +2,7 @@
 
 This document lists ideas to make the app more useful for amateur radio operators. It also lists safety and reliability fixes. Each item is based on the current code, for example `components/morse-converter.tsx`, `lib/morse-conversion.ts`, `components/PracticeQuiz.tsx`, and `components/MorseToTextConverter.tsx`.
 
-**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Morse decoding now prefers Latin letters, digits, and punctuation, and accepts pasted Unicode dots/dashes and copied audio-symbol text. Text and profile inputs have clear buttons. Remaining items are listed below for later phases.
+**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Morse decoding now prefers Latin letters, digits, and punctuation, and accepts pasted Unicode dots/dashes and copied audio-symbol text. Text and profile inputs have clear buttons. Presets, station profile, and settings can be exported to and imported from a JSON file. Remaining items are listed below for later phases.
 
 ---
 
@@ -184,8 +184,22 @@ Prosigns play as one continuous character. They do not use normal letter spacing
 
 Tests are in `__tests__/lib/morse-conversion.test.ts` and `__tests__/components/MorseToTextConverter.test.tsx`.
 
-### 3.4 Shareable presets and settings — Open
-Let users export and import their presets, station profile, and settings as a JSON file. This helps when moving between phone and computer.
+### 3.4 Shareable presets and settings — Done
+The **Share Presets & Settings** section in Playback Settings (`components/ShareSettingsSection.tsx`) has **Export JSON** and **Import JSON** buttons for moving data between devices:
+
+- **Export JSON:** downloads a JSON file named like `morse_settings_YYYY-MM-DDTHH-MM-SS.json`. The file includes:
+  - `version`: `1` (file format version) and `exportedAt` (ISO date and time).
+  - `stationProfile`: callsign, name, QTH, rig, antenna, and power.
+  - `customPresets`: the ordered list of custom presets (id, name, text). Built-in presets are not included because they are always available.
+  - `settings`: speed, frequency, volume, receive speed, waveform, repeat, Farnsworth timing, and screen flash.
+- **Import JSON:** reads a settings JSON file and applies its saved data:
+  - Custom presets replace the current custom preset list.
+  - The station profile replaces the current station profile.
+  - Settings update the sliders, toggles, waveform, and receive speed. Speed, frequency, volume, receive speed, and screen flash are saved on the device. Waveform, repeat, and Farnsworth timing apply for the current session.
+- **Checks and safety:** the import rejects invalid JSON, non-object files, a missing or unsupported version, and files with no valid sections. Each setting is type-checked and clamped to the allowed range; invalid entries are ignored. Files larger than 1 MB are rejected.
+- **Messages:** a success notice says what was imported (for example, `Imported 1 custom preset, station profile and 8 settings.`). Errors appear in the bottom status notice with a clear reason and fix.
+
+The pure helpers are in `lib/share-settings.ts`, with tests in `__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, and `e2e/share-settings.spec.ts`.
 
 ---
 
@@ -286,6 +300,7 @@ Added tests for:
 - Keyer timing classification, gap checks, scoring, iambic mode A/B and memory decisions, straight-key input, and paddle input (`__tests__/lib/keyer.test.ts`, `__tests__/components/KeyerPractice.test.tsx`).
 - Callsign and contest drill generators, answer checks, hints, and the drill flow (`__tests__/lib/contest-drills.test.ts`, `__tests__/components/ContestDrills.test.tsx`).
 - Unicode dots/dashes, copied audio-symbol format with `|` gaps, and flexible `/` word gaps in the decoder (`__tests__/lib/morse-conversion.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`).
+- Shareable preset/settings JSON export, validation, import, summary messages, and the full export/import flow (`__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `e2e/share-settings.spec.ts`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 
@@ -298,6 +313,6 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
 | 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (some forgiving decoder input remains) |
 | 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator (done), keyboard keyer (done), callsign and contest drills (done) | Mostly done (noise/fading remains) |
-| 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Mostly done (settings persistence and preset import/export remain) |
+| 4. Polish | Audio file decode, settings persistence, preset import/export (done), band-plan helper | Mostly done (waveform/Farnsworth/repeat persistence remains) |
 
 Start with the forgiving decoder input work in Phase 2. In Phase 3, only the noise and fading practice work remains.

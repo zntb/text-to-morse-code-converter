@@ -70,6 +70,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **CW Decoder**: Receive speed 5–40 WPM, band-pass filter around the selected tone, adaptive noise floor, and a signal quality meter.
 - **Flexible Morse Input**: Paste ASCII or Unicode dots and dashes (`... --- ...` or `··· ——— ···`), copied audio symbols with `|` gaps, and `/` word gaps with or without spaces.
 - **Clear Input Buttons**: Text inputs, station profile fields, and custom preset fields have a clear button.
+- **Share Presets & Settings**: Export your custom presets, station profile, and settings to a JSON file from Playback Settings, then import the file on another device to restore them.
 - **QSO Presets**: CQ, CQ TEST, QRZ?, RST 599, QSO, NAME/QTH, RIG/ANT/PWR, TU 73, QSL 73, SOS, MAYDAY, 73, 88, and custom presets. Rename, delete, and reorder custom presets. Duplicate names are not allowed.
 - **Q-Code & CW Abbreviation Table**: Searchable table of common Q-codes, abbreviations, and prosigns. Click an entry to hear its Morse code.
 - **Band Plan & CW Timing**: Common CW calling frequencies, links to the official IARU band plans, a region note, and exact transmit timing in milliseconds (dot, dash, gaps, and effective WPM with Farnsworth).

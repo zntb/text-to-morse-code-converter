@@ -210,6 +210,14 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Clear button on the copy input; Enter checks the answer and moves to the next question
 - Helpers in `lib/contest-drills.ts`; tests in `__tests__/lib/contest-drills.test.ts` and `__tests__/components/ContestDrills.test.tsx`
 
+### Share Presets and Settings
+- **Share Presets & Settings** section in Playback Settings (desktop panel and mobile settings sheet) (`components/ShareSettingsSection.tsx`)
+- **Export JSON** downloads `morse_settings_<timestamp>.json` with `version: 1`, `exportedAt`, `stationProfile`, `customPresets`, and `settings`
+- Settings include speed, frequency, volume, receive speed, waveform, repeat, Farnsworth timing, and screen flash; speed, frequency, volume, receive speed, and screen flash are saved on the device, while waveform, repeat, and Farnsworth timing apply for the current session
+- **Import JSON** reads a settings file and applies the custom presets, station profile, and settings; success notice says what was imported
+- Import rejects invalid JSON, non-object files, a missing or wrong version, files with no valid data, and files larger than 1 MB; settings are type-checked and clamped to allowed ranges
+- Helpers in `lib/share-settings.ts`; tests in `__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, and `e2e/share-settings.spec.ts`
+
 ### Clear Buttons on Input Fields
 - Clear button on the text-to-morse textarea, the Morse-to-text textarea, and each station profile field
 - Clear buttons on custom preset name and message inputs

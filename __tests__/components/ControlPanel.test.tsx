@@ -41,6 +41,8 @@ describe('ControlPanel', () => {
     isBottomSheet: false,
     useFarnsworthTiming: false,
     setUseFarnsworthTiming: jest.fn(),
+    onExportShare: jest.fn(),
+    onImportShare: jest.fn(),
   };
 
   describe('Sliders', () => {
@@ -215,6 +217,37 @@ describe('ControlPanel', () => {
       );
       fireEvent.click(screen.getByText('Repeat'));
       expect(setRepeat).toHaveBeenCalledWith(true);
+    });
+  });
+
+  describe('Share presets and settings', () => {
+    it('shows Export JSON and Import JSON buttons', () => {
+      render(<ControlPanel {...defaultProps} />);
+      expect(screen.getByText('Share Presets & Settings')).toBeInTheDocument();
+      expect(screen.getByText('Export JSON')).toBeInTheDocument();
+      expect(screen.getByText('Import JSON')).toBeInTheDocument();
+    });
+
+    it('calls onExportShare when Export JSON is clicked', () => {
+      const onExportShare = jest.fn();
+      render(
+        <ControlPanel {...defaultProps} onExportShare={onExportShare} />,
+      );
+      fireEvent.click(screen.getByText('Export JSON'));
+      expect(onExportShare).toHaveBeenCalledTimes(1);
+    });
+
+    it('hides the share section without callbacks', () => {
+      render(
+        <ControlPanel
+          {...defaultProps}
+          onExportShare={undefined}
+          onImportShare={undefined}
+        />,
+      );
+      expect(
+        screen.queryByText('Share Presets & Settings'),
+      ).not.toBeInTheDocument();
     });
   });
 
