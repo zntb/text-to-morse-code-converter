@@ -547,7 +547,7 @@ export default function MorseToTextConverter({
               <textarea
                 value={morseInput}
                 onChange={e => setMorseInput(e.target.value)}
-                placeholder='Enter Morse code here (e.g., ... --- ... for SOS)'
+                placeholder='Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)'
                 className='min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 pr-10 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
               />
               {morseInput.length > 0 && (
@@ -564,7 +564,8 @@ export default function MorseToTextConverter({
             </div>
             <p className='text-xs text-muted-foreground'>
               Use dots (.) and dashes (-) separated by spaces. Use / for word
-              gaps.
+              gaps. You can also paste Unicode dots and dashes (··· ——— ···)
+              or the copied audio symbols with | gaps.
             </p>
           </CardContent>
         </Card>

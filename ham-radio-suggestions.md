@@ -2,7 +2,7 @@
 
 This document lists ideas to make the app more useful for amateur radio operators. It also lists safety and reliability fixes. Each item is based on the current code, for example `components/morse-converter.tsx`, `lib/morse-conversion.ts`, `components/PracticeQuiz.tsx`, and `components/MorseToTextConverter.tsx`.
 
-**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Morse decoding now prefers Latin letters, digits, and punctuation. Text and profile inputs have clear buttons. Remaining items are listed below for later phases.
+**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Morse decoding now prefers Latin letters, digits, and punctuation, and accepts pasted Unicode dots/dashes and copied audio-symbol text. Text and profile inputs have clear buttons. Remaining items are listed below for later phases.
 
 ---
 
@@ -175,8 +175,14 @@ Data lives in `lib/ham-reference.ts`.
 ### 3.2 Prosign playback in the reference table — Done
 Prosigns play as one continuous character. They do not use normal letter spacing.
 
-### 3.3 Copy as CW text formats — Partial
-Copy as `.-` and `· —` is available in `components/MorseOutputDisplay.tsx`. Still open: let users paste Unicode dots and dashes into the decoder.
+### 3.3 Copy as CW text formats — Done
+- **Copy formats:** `components/MorseOutputDisplay.tsx` has **Copy as dots/dashes (.-)** for the standard Morse text and **Copy as audio (· —)** for the Unicode symbol text with `|` letter gaps.
+- **Unicode dots and dashes in the decoder:** `convertToText` (through `normalizeMorseText` in `lib/morse-conversion.ts`) now accepts pasted Unicode dots (`·`, `•`, `∙`, `⋅`, `．`) and dashes (`–`, `—`, `−`, `‐`, `‑`, `‒`, `―`, `－`) as well as ASCII `.` and `-`.
+- **Copied audio format:** `|` letter gaps from the copied audio format are treated as spaces, so `··· | ——— | ···` decodes to `SOS` and `··· | ——— | ··· | / | -...` decodes to `SOS B`.
+- **Word gaps:** `/` works with or without spaces around it, and extra whitespace still collapses.
+- **Input help:** the Morse Input placeholder and hint in `components/MorseToTextConverter.tsx` show the Unicode example (`··· ——— ···`) and mention the copied audio symbols with `|` gaps.
+
+Tests are in `__tests__/lib/morse-conversion.test.ts` and `__tests__/components/MorseToTextConverter.test.tsx`.
 
 ### 3.4 Shareable presets and settings — Open
 Let users export and import their presets, station profile, and settings as a JSON file. This helps when moving between phone and computer.
@@ -229,12 +235,12 @@ Let users export and import their presets, station profile, and settings as a JS
 - Whitespace (including newlines and tabs) is treated as a word gap.
 - Unsupported characters do not play as tones in playback or WAV export.
 
-### 5.7 Make the decoder input forgiving — Open
-In `convertToText`, unknown code returns `?` and word gaps must be exactly ` / `. Improve it:
+### 5.7 Make the decoder input forgiving — Partial
+`convertToText` now accepts Unicode dots and dashes (`·`, `•`, `–`, `—`, and other forms), `|` letter gaps from the copied audio-symbol format, and `/` word gaps with or without spaces (see 3.3). Unknown code still returns `?`.
 
-- Accept ` / `, `/`, `|`, and multiple spaces as word gaps.
-- Accept Unicode dots and dashes (`·`, `•`, `–`, `—`).
-- Accept letter gaps of two or more spaces.
+Still open:
+
+- Accept multiple spaces as word gaps (without a slash).
 - Show the invalid tokens so the user can fix them.
 - Add a "reversed" or invalid-code indicator instead of a bare `?`.
 
@@ -279,6 +285,7 @@ Added tests for:
 - QSO simulator data, messages, answer checks, hints, and the full contact flow (`__tests__/lib/qso-simulator.test.ts`, `__tests__/components/QsoSimulator.test.tsx`).
 - Keyer timing classification, gap checks, scoring, iambic mode A/B and memory decisions, straight-key input, and paddle input (`__tests__/lib/keyer.test.ts`, `__tests__/components/KeyerPractice.test.tsx`).
 - Callsign and contest drill generators, answer checks, hints, and the drill flow (`__tests__/lib/contest-drills.test.ts`, `__tests__/components/ContestDrills.test.tsx`).
+- Unicode dots/dashes, copied audio-symbol format with `|` gaps, and flexible `/` word gaps in the decoder (`__tests__/lib/morse-conversion.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 
@@ -289,7 +296,7 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | Phase | Items | Status |
 | --- | --- | --- |
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
-| 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (forgiving decoder input remains) |
+| 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (some forgiving decoder input remains) |
 | 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator (done), keyboard keyer (done), callsign and contest drills (done) | Mostly done (noise/fading remains) |
 | 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Mostly done (settings persistence and preset import/export remain) |
 

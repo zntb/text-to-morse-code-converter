@@ -130,6 +130,14 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Letter and word gap thresholds now follow standard Morse timing (2 dots for letter gap, 5 dots for word gap)
 - Tests in `__tests__/lib/morse-decoder.test.ts`
 
+### Copy as CW Text Formats and Unicode Decoder Input
+- Morse output copy menu offers **Copy as dots/dashes (.-)** and **Copy as audio (· —)** (`components/MorseOutputDisplay.tsx`)
+- The decoder accepts pasted Unicode dots (`·`, `•`, `∙`, `⋅`, `．`) and dashes (`–`, `—`, `−`, `‐`, `‑`, `‒`, `―`, `－`) as well as ASCII `.` and `-`
+- Copied audio symbols with `|` letter gaps decode correctly: `··· | ——— | ···` becomes `SOS`
+- Word-gap `/` works with or without spaces around it, and extra whitespace collapses
+- Morse Input placeholder and hint show the Unicode example (`··· ——— ···`) and mention copied audio symbols
+- Normalization helper in `lib/morse-conversion.ts` (`normalizeMorseText`); tests in `__tests__/lib/morse-conversion.test.ts` and `__tests__/components/MorseToTextConverter.test.tsx`
+
 ### Audio File Decoding
 - "Load Audio File" decodes WAV, MP3, OGG, and M4A files with `decodeAudioData` (up to 10 MB)
 - Offline tone detector uses a Goertzel filter at the selected tone frequency and runs faster than real time (`lib/audio-file-decoder.ts`)

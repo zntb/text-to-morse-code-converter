@@ -541,7 +541,7 @@ describe('MorseToTextConverter', () => {
     it('shows the morse input textarea', () => {
       renderComponent();
       const textarea = screen.getByPlaceholderText(
-        'Enter Morse code here (e.g., ... --- ... for SOS)',
+        'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
       );
       expect(textarea).toBeInTheDocument();
     });
@@ -549,7 +549,7 @@ describe('MorseToTextConverter', () => {
     it('displays the morseInput value', () => {
       renderComponent({ morseInput: '... --- ...' });
       const textarea = screen.getByPlaceholderText(
-        'Enter Morse code here (e.g., ... --- ... for SOS)',
+        'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
       ) as HTMLTextAreaElement;
       expect(textarea.value).toBe('... --- ...');
     });
@@ -558,7 +558,7 @@ describe('MorseToTextConverter', () => {
       const setMorseInput = jest.fn();
       renderComponent({ setMorseInput });
       const textarea = screen.getByPlaceholderText(
-        'Enter Morse code here (e.g., ... --- ... for SOS)',
+        'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
       );
       fireEvent.change(textarea, { target: { value: '.-' } });
       expect(setMorseInput).toHaveBeenCalledWith('.-');
@@ -568,7 +568,7 @@ describe('MorseToTextConverter', () => {
       renderComponent();
       expect(
         screen.getByText(
-          'Use dots (.) and dashes (-) separated by spaces. Use / for word gaps.',
+          'Use dots (.) and dashes (-) separated by spaces. Use / for word gaps. You can also paste Unicode dots and dashes (··· ——— ···) or the copied audio symbols with | gaps.',
         ),
       ).toBeInTheDocument();
     });

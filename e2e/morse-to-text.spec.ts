@@ -14,28 +14,28 @@ test.describe('Morse to Text Conversion', () => {
   });
 
   test('decodes morse code to text in real-time', async ({ page }) => {
-    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... for SOS)');
+    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)');
     await textarea.fill('... --- ...');
     // The placeholder should disappear when decoded text appears
     await expect(page.getByText('Decoded text will appear here...')).not.toBeVisible();
   });
 
   test('decodes multiple words with word separator', async ({ page }) => {
-    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... for SOS)');
+    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)');
     await textarea.fill('.... . .-.. .-.. --- / .-- --- .-. .-.. -..');
     // The placeholder should disappear when decoded text appears
     await expect(page.getByText('Decoded text will appear here...')).not.toBeVisible();
   });
 
   test('decodes numbers from morse', async ({ page }) => {
-    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... for SOS)');
+    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)');
     await textarea.fill('.---- ..--- ...--');
     // Numbers have unique Morse codes across all scripts
     await expect(page.getByText('123').first()).toBeVisible();
   });
 
   test('handles extra whitespace without errors', async ({ page }) => {
-    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... for SOS)');
+    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)');
     await textarea.fill('...   ---   ...');
     // The placeholder should disappear
     await expect(page.getByText('Decoded text will appear here...')).not.toBeVisible();
@@ -47,12 +47,40 @@ test.describe('Morse to Text Conversion', () => {
 
   test('shows usage hints', async ({ page }) => {
     await expect(
-      page.getByText('Use dots (.) and dashes (-) separated by spaces. Use / for word gaps.'),
+      page.getByText(
+        'Use dots (.) and dashes (-) separated by spaces. Use / for word gaps. You can also paste Unicode dots and dashes (··· ——— ···) or the copied audio symbols with | gaps.',
+      ),
     ).toBeVisible();
   });
 
+  test('decodes Unicode dots and dashes', async ({ page }) => {
+    const textarea = page.getByPlaceholder(
+      'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
+    );
+    await textarea.fill('··· ——— ···');
+    const decodedCard = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByText('Decoded Text', { exact: true }) });
+    await expect(decodedCard).toContainText('SOS');
+  });
+
+  test('decodes copied audio symbols with | gaps and a word gap', async ({
+    page,
+  }) => {
+    const textarea = page.getByPlaceholder(
+      'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
+    );
+    await textarea.fill(
+      '···· | · | ·−·· | ·−·· | −−− | / | ·−− | −−− | ·−· | ·−·· | −··',
+    );
+    const decodedCard = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByText('Decoded Text', { exact: true }) });
+    await expect(decodedCard).toContainText('HELLO WORLD');
+  });
+
   test('updates decoded text as morse input changes', async ({ page }) => {
-    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... for SOS)');
+    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)');
     await textarea.fill('.---- ..--- ...--');
     await expect(page.getByText('123').first()).toBeVisible();
 

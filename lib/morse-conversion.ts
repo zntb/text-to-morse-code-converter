@@ -126,15 +126,32 @@ export function getUnsupportedCharacters(text: string): string[] {
 }
 
 /**
+ * Normalize Morse text before decoding.
+ *
+ * Accepts ASCII dots (.) and dashes (-), Unicode dots (·, •, ∙, ⋅) and
+ * dashes (–, —, −, and other dash forms), and "|" letter gaps from the
+ * copied audio-symbol format. Extra whitespace is collapsed to one space.
+ */
+export function normalizeMorseText(morse: string): string {
+  return morse
+    .replace(/[·•∙⋅．]/g, '.')
+    .replace(/[–—−‐‑‒―－]/g, '-')
+    .replace(/\|/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
  * Convert Morse code back to text.
- * Expects dots (.) and dashes (-) separated by spaces, with " / " for word gaps.
+ * Accepts ASCII or Unicode dots and dashes separated by spaces, "|" letter
+ * gaps from the copied audio-symbol format, and "/" (with or without spaces)
+ * for word gaps.
  */
 export function convertToText(morse: string): string {
-  // Normalize the morse string
-  const normalized = morse.trim().replace(/\s+/g, ' ');
+  const normalized = normalizeMorseText(morse);
   if (!normalized) return '';
 
-  const words = normalized.split(' / ');
+  const words = normalized.split(/\s*\/\s*/).filter(Boolean);
   return words
     .map(word => {
       const letters = word.split(' ');

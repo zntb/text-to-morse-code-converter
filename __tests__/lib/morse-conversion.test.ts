@@ -2,6 +2,7 @@
 import {
   convertToMorse,
   convertToText,
+  normalizeMorseText,
   buildMorse,
   getUnsupportedCharacters,
   tokenizeWord,
@@ -189,6 +190,38 @@ describe('convertToText', () => {
 
   it('normalizes extra whitespace', () => {
     expect(convertToText('...   ---   ...')).toBe(convertToText('... --- ...'));
+  });
+
+  it('decodes Unicode dots and dashes', () => {
+    expect(convertToText('··· ——— ···')).toBe('SOS');
+    expect(convertToText('••• ––– •••')).toBe('SOS');
+    expect(convertToText('−∙−∙ ⋅−⋅ ⋅⋅⋅− ⋅⋅−⋅')).toBe('CRVF');
+  });
+
+  it('decodes the copied audio-symbol format with | gaps', () => {
+    expect(convertToText('··· | ——— | ···')).toBe('SOS');
+    expect(convertToText('··· | ——— | ··· | / | -...')).toBe('SOS B');
+    expect(convertToText('.- | / | -...')).toBe('A B');
+  });
+
+  it('accepts word-gap slashes with or without spaces', () => {
+    expect(convertToText('... --- .../-...')).toBe('SOS B');
+    expect(convertToText('... --- ... / -...')).toBe('SOS B');
+    expect(convertToText('... --- ... / ')).toBe('SOS');
+  });
+});
+
+describe('normalizeMorseText', () => {
+  it('converts Unicode dot and dash forms to ASCII', () => {
+    expect(normalizeMorseText('· • ∙ ⋅ – — − ‐ ‑ ‒ ― －')).toBe(
+      '. . . . - - - - - - - -',
+    );
+  });
+
+  it('replaces | gaps, collapses spaces, and trims', () => {
+    expect(normalizeMorseText('  ···   |   ———  ')).toBe('... ---');
+    expect(normalizeMorseText('\n\t.-\t')).toBe('.-');
+    expect(normalizeMorseText('')).toBe('');
   });
 });
 

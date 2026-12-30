@@ -17,7 +17,7 @@ test.describe('Visual Regression', () => {
 
   test('morse-to-text mode full page screenshot', async ({ page }) => {
     await page.getByTitle('Decode Morse code to text').click();
-    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... for SOS)');
+    const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)');
     await textarea.fill('.---- ..--- ...--');
     await expect(page.getByText('123').first()).toBeVisible();
     await expect(page).toHaveScreenshot('morse-to-text-numbers.png', {
