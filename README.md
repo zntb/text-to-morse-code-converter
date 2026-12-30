@@ -28,6 +28,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **Bidirectional Conversion**: Convert text to Morse code AND Morse code to text. Decoded Morse uses Latin letters, digits, and punctuation first.
 - **Audio Playback**: High-quality audio generation with Web Audio API
 - **Real-time Audio Recognition**: Convert Morse code from microphone input to text. Choose the receive speed (5–40 WPM), filter around the selected tone, and watch the signal quality meter.
+- **Audio File Decoding**: Load a WAV, MP3, OGG, or M4A file (up to 10 MB). The app detects the speed, decodes the Morse code faster than real time, and lets you change the tone or speed and decode again.
 - **Multi-Language Support**: Supports Latin, Greek, Cyrillic, Japanese (Katakana/Wabun), and Arabic scripts
 - **Real-time Visualization**: Live audio waveform display during playback
 
@@ -70,6 +71,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **Clear Input Buttons**: Text inputs, station profile fields, and custom preset fields have a clear button.
 - **QSO Presets**: CQ, CQ TEST, QRZ?, RST 599, QSO, NAME/QTH, RIG/ANT/PWR, TU 73, QSL 73, SOS, MAYDAY, 73, 88, and custom presets. Rename, delete, and reorder custom presets. Duplicate names are not allowed.
 - **Q-Code & CW Abbreviation Table**: Searchable table of common Q-codes, abbreviations, and prosigns. Click an entry to hear its Morse code.
+- **Band Plan & CW Timing**: Common CW calling frequencies, links to the official IARU band plans, a region note, and exact transmit timing in milliseconds (dot, dash, gaps, and effective WPM with Farnsworth).
 - **Hearing Safety**: Output volume is capped, playback has a soft start, and settings show a hearing safety note.
 
 ### 🛡️ Safe and Error-Free Use

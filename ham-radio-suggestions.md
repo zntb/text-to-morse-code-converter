@@ -2,7 +2,7 @@
 
 This document lists ideas to make the app more useful for amateur radio operators. It also lists safety and reliability fixes. Each item is based on the current code, for example `components/morse-converter.tsx`, `lib/morse-conversion.ts`, `components/PracticeQuiz.tsx`, and `components/MorseToTextConverter.tsx`.
 
-**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, and the CW decoder with speed handling are implemented. Morse decoding now prefers Latin letters, digits, and punctuation. Text and profile inputs have clear buttons. Remaining items are listed below for later phases.
+**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Morse decoding now prefers Latin letters, digits, and punctuation. Text and profile inputs have clear buttons. Remaining items are listed below for later phases.
 
 ---
 
@@ -55,18 +55,25 @@ The microphone decoder now scales timing with the receive speed and rejects nois
 
 The decoder helpers are in `lib/morse-decoder.ts`, with tests in `__tests__/lib/morse-decoder.test.ts`. The microphone loop is in `components/morse-converter.tsx` (`startAudioRecognition`).
 
-### 1.5 Decode audio files — Open
-The "Load Audio File" option in `components/MorseToTextConverter.tsx` is a placeholder that shows an alert. Make it work:
+### 1.5 Decode audio files — Done
+The "Load Audio File" option in `components/MorseToTextConverter.tsx` now decodes audio files:
 
-- Decode the file with the Web Audio API (`decodeAudioData`).
-- Run the same tone detector over the audio buffer (faster than real time).
-- Show detected WPM and let the user adjust it, then re-decode.
-- Support common formats (`.wav`, `.mp3`, `.ogg`, `.m4a`).
+- The file is read with the Web Audio API (`decodeAudioData`). Supported formats are `.wav`, `.mp3`, `.ogg`, and `.m4a`, up to 10 MB.
+- A fast offline detector uses a Goertzel filter at the selected tone frequency over 10 ms frames, then applies the same timing and gap rules as the microphone decoder (`lib/audio-file-decoder.ts`).
+- The decoder estimates the sending speed from the signal durations. The detected WPM is shown and fills the **Receive speed** control.
+- The user can change the **Receive speed** or **Tone frequency** and click **Decode again** to decode the loaded file with the new settings. The audio is kept in memory for the new pass.
+- Errors are shown for an unsupported file type, a file larger than 10 MB, a failed decode, and a file with no Morse code at the selected tone.
+- The shared timing and gap thresholds now classify letter and word gaps by standard Morse timing (letter gap threshold is 2 dots, word gap threshold is 5 dots). This also fixes letter spacing in the microphone decoder.
 
-### 1.6 Band-plan and frequency helper — Open
-Add a reference card with common CW calling frequencies and links to the current IARU band plans. For example, well-known QRP/CW calling spots include 3.560, 7.030, 10.120, 14.060, 18.080, 21.060, and 28.060 MHz. Add a clear note that band plans differ by region and can change, and link to the official IARU source.
+### 1.6 Band-plan and frequency helper — Done
+The collapsible **Band Plan & CW Timing** card (`components/BandPlanCard.tsx`) is shown above the Q-code table:
 
-Also show the exact transmit timing: dot length in milliseconds, letter and word gaps, and effective WPM with Farnsworth on.
+- **Calling frequencies:** 3.560 (80 m), 7.030 (40 m), 10.120 (30 m), 14.060 (20 m), 18.080 (17 m), 21.060 (15 m), and 28.060 (10 m) MHz, with the band and use.
+- **Region note:** a clear note says that band plans differ by region and can change, and to check the IARU band plan for your region before you transmit.
+- **IARU links:** links to the official IARU band plan reference and the Region 1, 2, and 3 sites.
+- **Transmit timing:** shows dot, dash, element gap, letter gap, and word gap in milliseconds for the current speed, plus the effective speed. With Farnsworth on below 18 WPM, it shows the character speed (18 WPM), the effective speed, and a short note that the gaps are stretched.
+
+The data and timing helper are in `lib/band-plan.ts`, with tests in `__tests__/lib/band-plan.test.ts` and `__tests__/components/BandPlanCard.test.tsx`.
 
 ---
 
@@ -228,6 +235,8 @@ Added tests for:
 - Morse decoding prefers Latin letters, digits, and punctuation over other scripts (`__tests__/lib/morse-conversion.test.ts`).
 - Decoder speed thresholds, adaptive noise floor, gap classification, and signal quality (`__tests__/lib/morse-decoder.test.ts`).
 - Receive speed control, signal quality display, and clear buttons for text inputs (`__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/MorseTextDisplay.test.tsx`, `__tests__/components/StationProfileForm.test.tsx`, `__tests__/components/PresetButtons.test.tsx`).
+- Audio file decoding, speed estimation, format checks, and error messages (`__tests__/lib/audio-file-decoder.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`).
+- Band-plan data, IARU links, transmit timing, and Farnsworth display (`__tests__/lib/band-plan.test.ts`, `__tests__/components/BandPlanCard.test.tsx`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 
@@ -238,8 +247,8 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | Phase | Items | Status |
 | --- | --- | --- |
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
-| 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (forgiving decoder input and audio-file decode remain) |
+| 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (forgiving decoder input remains) |
 | 3. Practice | Listening mode, Koch order, noise/fading, QSO simulator, keyboard keyer | Open |
-| 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Open |
+| 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Mostly done (settings persistence and preset import/export remain) |
 
-Start with the remaining decoder work in Phase 2, then the listening practice in Phase 3.
+Start with the forgiving decoder input work in Phase 2, then the listening practice in Phase 3.

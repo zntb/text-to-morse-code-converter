@@ -127,7 +127,25 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Band-pass filter around the selected tone frequency rejects hum and speech
 - Adaptive noise floor and signal threshold while listening
 - Signal quality bar and label (No signal, Weak, Fair, Good) while listening
+- Letter and word gap thresholds now follow standard Morse timing (2 dots for letter gap, 5 dots for word gap)
 - Tests in `__tests__/lib/morse-decoder.test.ts`
+
+### Audio File Decoding
+- "Load Audio File" decodes WAV, MP3, OGG, and M4A files with `decodeAudioData` (up to 10 MB)
+- Offline tone detector uses a Goertzel filter at the selected tone frequency and runs faster than real time (`lib/audio-file-decoder.ts`)
+- Detected speed (WPM) is shown and fills the Receive speed control
+- Tone frequency and Receive speed can be changed, then Decode again re-decodes the loaded file
+- Clear errors for unsupported file types, large files, decode failures, and no Morse found
+- Tests in `__tests__/lib/audio-file-decoder.test.ts` and `__tests__/components/MorseToTextConverter.test.tsx`
+
+### Band Plan and Frequency Helper
+- Collapsible **Band Plan & CW Timing** card (`components/BandPlanCard.tsx`)
+- Common CW calling frequencies: 3.560, 7.030, 10.120, 14.060, 18.080, 21.060, and 28.060 MHz with band and use
+- Note that band plans differ by region and can change, with links to the official IARU band plan reference and regional sites
+- Exact transmit timing in milliseconds for dot, dash, element gap, letter gap, and word gap
+- Effective speed and character speed with Farnsworth on (a note explains the stretched gaps)
+- Data and timing helper in `lib/band-plan.ts`
+- Tests in `__tests__/lib/band-plan.test.ts` and `__tests__/components/BandPlanCard.test.tsx`
 
 ### Clear Buttons on Input Fields
 - Clear button on the text-to-morse textarea, the Morse-to-text textarea, and each station profile field

@@ -13,13 +13,11 @@ export const DECODER_CONFIG = {
   /** Signal durations below this part of a dot are ignored as noise. */
   DOT_MIN_FACTOR: 0.4,
   /** Signal durations at or above this part of a dot are a dash. */
-  DASH_FACTOR: 2.5,
-  /** Silence at or above this part of a dot ends an element. */
-  ELEMENT_GAP_FACTOR: 2,
-  /** Silence at or above this part of a dot ends a letter. */
-  LETTER_GAP_FACTOR: 4.7,
-  /** Silence at or above this part of a dot ends a word. */
-  WORD_GAP_FACTOR: 10,
+  DASH_FACTOR: 2,
+  /** Silence at or above this part of a dot ends a letter (standard gap is 3). */
+  LETTER_GAP_FACTOR: 2,
+  /** Silence at or above this part of a dot ends a word (standard gap is 7). */
+  WORD_GAP_FACTOR: 5,
   /** Minimum signal threshold for quiet rooms. */
   MIN_THRESHOLD: 0.02,
   /** Threshold is this many times the measured noise floor. */
@@ -33,15 +31,13 @@ export interface DecoderThresholds {
   dotMinThreshold: number;
   /** Signal duration (ms) at or above this value is a dash. */
   dashThreshold: number;
-  /** Silence (ms) at or above this value commits an element. */
-  elementGapThreshold: number;
   /** Silence (ms) at or above this value ends a letter. */
   letterGapThreshold: number;
   /** Silence (ms) at or above this value ends a word. */
   wordGapThreshold: number;
 }
 
-export type GapType = 'element' | 'letter' | 'word';
+export type GapType = 'letter' | 'word';
 export type SignalQuality = 'none' | 'weak' | 'fair' | 'good';
 
 /** Keep the receive speed inside the supported range. */
@@ -59,7 +55,6 @@ export function getDecoderThresholds(wpm: number): DecoderThresholds {
   return {
     dotMinThreshold: Math.max(10, unit * DECODER_CONFIG.DOT_MIN_FACTOR),
     dashThreshold: unit * DECODER_CONFIG.DASH_FACTOR,
-    elementGapThreshold: unit * DECODER_CONFIG.ELEMENT_GAP_FACTOR,
     letterGapThreshold: unit * DECODER_CONFIG.LETTER_GAP_FACTOR,
     wordGapThreshold: unit * DECODER_CONFIG.WORD_GAP_FACTOR,
   };
@@ -101,7 +96,7 @@ export function classifySignalDuration(
   return durationMs < thresholds.dashThreshold ? '.' : '-';
 }
 
-/** Return the gap type, or null when the silence is still within an element gap. */
+/** Return the gap type, or null when the silence is still inside a letter. */
 export function classifyGap(
   durationMs: number,
   thresholds: DecoderThresholds,
@@ -109,7 +104,6 @@ export function classifyGap(
   if (!Number.isFinite(durationMs)) return null;
   if (durationMs >= thresholds.wordGapThreshold) return 'word';
   if (durationMs >= thresholds.letterGapThreshold) return 'letter';
-  if (durationMs >= thresholds.elementGapThreshold) return 'element';
   return null;
 }
 

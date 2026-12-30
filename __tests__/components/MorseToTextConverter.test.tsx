@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import MorseToTextConverter from '@/components/MorseToTextConverter';
 import { AudioInputMode } from '@/components/conversion-mode-toggle';
 
@@ -28,6 +28,7 @@ type PartialProps = Partial<{
   onReceiveWpmChange?: (wpm: number) => void;
   signalConfidence?: number;
   decodeFrequency?: number;
+  onDecodeFrequencyChange?: (hz: number) => void;
 }>;
 
 const defaultProps = {
@@ -331,9 +332,65 @@ describe('MorseToTextConverter', () => {
   });
 
   describe('File input mode', () => {
+    const makeSosAudio = (sampleRate = 8000, toneHz = 600, wpm = 20) => {
+      const dotMs = 1200 / wpm;
+      const samplesPerMs = sampleRate / 1000;
+      const chunks: Float32Array[] = [];
+      const addTone = (ms: number) => {
+        const length = Math.round(ms * samplesPerMs);
+        const chunk = new Float32Array(length);
+        for (let i = 0; i < length; i++) {
+          chunk[i] = 0.8 * Math.sin((2 * Math.PI * toneHz * i) / sampleRate);
+        }
+        chunks.push(chunk);
+      };
+      const addSilence = (ms: number) => {
+        chunks.push(new Float32Array(Math.round(ms * samplesPerMs)));
+      };
+      addSilence(dotMs * 5);
+      const words = ['...', '---', '...'];
+      words.forEach((code, index) => {
+        if (index > 0) addSilence(dotMs * 3);
+        code.split('').forEach((symbol, symbolIndex) => {
+          if (symbolIndex > 0) addSilence(dotMs);
+          addTone(symbol === '.' ? dotMs : dotMs * 3);
+        });
+      });
+      addSilence(dotMs * 10);
+      const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+      const result = new Float32Array(total);
+      let offset = 0;
+      for (const chunk of chunks) {
+        result.set(chunk, offset);
+        offset += chunk.length;
+      }
+      return result;
+    };
+
     it('shows Load Audio File button when in file mode', () => {
       renderComponent({ audioInputMode: 'file' });
       expect(screen.getByText('Load Audio File')).toBeInTheDocument();
+    });
+
+    it('shows file decode settings and format hint', () => {
+      const onDecodeFrequencyChange = jest.fn();
+      renderComponent({
+        audioInputMode: 'file',
+        decodeFrequency: 700,
+        receiveWpm: 20,
+        onDecodeFrequencyChange,
+        onReceiveWpmChange: jest.fn(),
+      });
+      expect(screen.getByText('Tone frequency')).toBeInTheDocument();
+      expect(screen.getByText('700 Hz')).toBeInTheDocument();
+      expect(screen.getByText('Receive speed')).toBeInTheDocument();
+      expect(screen.getByText(/Supported formats:/)).toBeInTheDocument();
+      expect(screen.queryByText('Decode again')).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText('Tone frequency'), {
+        target: { value: '800' },
+      });
+      expect(onDecodeFrequencyChange).toHaveBeenCalledWith(800);
     });
 
     it('does not show microphone controls in file mode', () => {
@@ -345,6 +402,138 @@ describe('MorseToTextConverter', () => {
     it('does not show file controls in microphone mode', () => {
       renderComponent({ audioInputMode: 'microphone' });
       expect(screen.queryByText('Load Audio File')).not.toBeInTheDocument();
+    });
+
+    it('shows an error for an unsupported file type', () => {
+      const { container } = renderComponent({ audioInputMode: 'file' });
+      const input = container.querySelector(
+        'input[type="file"]',
+      ) as HTMLInputElement;
+      const file = new File(['text'], 'notes.txt', { type: 'text/plain' });
+      fireEvent.change(input, { target: { files: [file] } });
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Unsupported file type. Use a WAV, MP3, OGG, or M4A file.',
+      );
+    });
+
+    it('shows an error when the audio file is too large', () => {
+      const { container } = renderComponent({ audioInputMode: 'file' });
+      const input = container.querySelector(
+        'input[type="file"]',
+      ) as HTMLInputElement;
+      const file = new File(['x'], 'big.wav', { type: 'audio/wav' });
+      Object.defineProperty(file, 'size', { value: 11 * 1024 * 1024 });
+      fireEvent.change(input, { target: { files: [file] } });
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Audio file is too large. The maximum size is 10 MB.',
+      );
+    });
+
+    it('decodes an audio file, shows detected speed, and re-decodes on request', async () => {
+      const samples = makeSosAudio();
+      const close = jest.fn().mockResolvedValue(undefined);
+      const decodeAudioData = jest.fn().mockResolvedValue({
+        sampleRate: 8000,
+        getChannelData: () => samples,
+      });
+      const windowWithAudio = window as unknown as {
+        AudioContext?: unknown;
+      };
+      const originalAudioContext = windowWithAudio.AudioContext;
+      windowWithAudio.AudioContext = jest
+        .fn()
+        .mockImplementation(() => ({
+          decodeAudioData,
+          state: 'running',
+          close,
+        }));
+
+      try {
+        const setMorseInput = jest.fn();
+        const onReceiveWpmChange = jest.fn();
+        const { container, rerender } = render(
+          <MorseToTextConverter
+            {...defaultProps}
+            audioInputMode='file'
+            decodeFrequency={600}
+            setMorseInput={setMorseInput}
+            onReceiveWpmChange={onReceiveWpmChange}
+          />,
+        );
+        const input = container.querySelector(
+          'input[type="file"]',
+        ) as HTMLInputElement;
+        const file = new File(['fake'], 'signal.wav', {
+          type: 'audio/wav',
+        });
+        Object.defineProperty(file, 'arrayBuffer', {
+          value: jest.fn().mockResolvedValue(new ArrayBuffer(8)),
+        });
+
+        fireEvent.change(input, { target: { files: [file] } });
+
+        await waitFor(() =>
+          expect(setMorseInput).toHaveBeenCalledWith('... --- ...'),
+        );
+        expect(onReceiveWpmChange).toHaveBeenCalledWith(20);
+        expect(screen.getByText(/Detected speed: 20 WPM/)).toBeInTheDocument();
+        expect(screen.getByText('Loaded: signal.wav')).toBeInTheDocument();
+        expect(close).toHaveBeenCalled();
+
+        rerender(
+          <MorseToTextConverter
+            {...defaultProps}
+            audioInputMode='file'
+            decodeFrequency={600}
+            receiveWpm={15}
+            setMorseInput={setMorseInput}
+            onReceiveWpmChange={onReceiveWpmChange}
+          />,
+        );
+        fireEvent.click(screen.getByText('Decode again'));
+        await waitFor(() =>
+          expect(setMorseInput).toHaveBeenCalledTimes(2),
+        );
+      } finally {
+        windowWithAudio.AudioContext = originalAudioContext;
+      }
+    });
+
+    it('shows an error when audio decoding fails', async () => {
+      const windowWithAudio = window as unknown as {
+        AudioContext?: unknown;
+      };
+      const originalAudioContext = windowWithAudio.AudioContext;
+      windowWithAudio.AudioContext = jest
+        .fn()
+        .mockImplementation(() => ({
+          decodeAudioData: jest.fn().mockRejectedValue(new Error('bad file')),
+          state: 'running',
+          close: jest.fn().mockResolvedValue(undefined),
+        }));
+
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      try {
+        const { container } = renderComponent({ audioInputMode: 'file' });
+        const input = container.querySelector(
+          'input[type="file"]',
+        ) as HTMLInputElement;
+        const file = new File(['bad'], 'broken.mp3', { type: 'audio/mpeg' });
+        Object.defineProperty(file, 'arrayBuffer', {
+          value: jest.fn().mockResolvedValue(new ArrayBuffer(8)),
+        });
+        fireEvent.change(input, { target: { files: [file] } });
+        await waitFor(() =>
+          expect(screen.getByRole('alert')).toHaveTextContent(
+            'Could not decode this audio file.',
+          ),
+        );
+      } finally {
+        consoleSpy.mockRestore();
+        windowWithAudio.AudioContext = originalAudioContext;
+      }
     });
   });
 

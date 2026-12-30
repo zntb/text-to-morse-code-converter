@@ -39,6 +39,7 @@ import PracticeQuiz from './PracticeQuiz';
 import PlaybackProgress from './PlaybackProgress';
 import CharacterReferenceTable from './CharacterReferenceTable';
 import QCodeTable from './QCodeTable';
+import BandPlanCard from './BandPlanCard';
 import StatusNotice from './StatusNotice';
 import StationProfileForm from './StationProfileForm';
 import {
@@ -642,9 +643,6 @@ export default function Converter() {
               currentDotDashRef.current = '';
             } else if (gap === 'letter') {
               setMorseInput(prev => prev + currentDotDashRef.current + ' ');
-              currentDotDashRef.current = '';
-            } else if (gap === 'element') {
-              setMorseInput(prev => prev + currentDotDashRef.current);
               currentDotDashRef.current = '';
             }
           }
@@ -1718,6 +1716,11 @@ export default function Converter() {
         <div className='mx-auto max-w-3xl space-y-6'>
           {/* Character Reference - Always visible */}
           <CharacterReferenceTable startExpanded={true} />
+          <BandPlanCard
+            startExpanded={false}
+            speed={speed[0]}
+            useFarnsworthTiming={useFarnsworthTiming}
+          />
           <QCodeTable startExpanded={false} />
           {conversionMode === 'practice' ? (
             <div className='animate-fade-in-up'>
@@ -1843,6 +1846,9 @@ export default function Converter() {
               onReceiveWpmChange={value => setReceiveWpm([value])}
               signalConfidence={decodeConfidence}
               decodeFrequency={frequency[0]}
+              onDecodeFrequencyChange={value =>
+                setFrequency([value])
+              }
             />
           )}
 

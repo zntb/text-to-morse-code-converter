@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AudioInputModeToggle, AudioInputMode } from './conversion-mode-toggle';
@@ -10,6 +10,12 @@ import {
   getSignalQuality,
   getSignalQualityLabel,
 } from '@/lib/morse-decoder';
+import {
+  AUDIO_FILE_CONFIG,
+  decodeAudioSamples,
+  isSupportedAudioFile,
+} from '@/lib/audio-file-decoder';
+import { AUDIO_SLIDER_CONFIG } from '@/lib/constants';
 
 interface MorseToTextConverterProps {
   audioInputMode: AudioInputMode;
@@ -39,6 +45,8 @@ interface MorseToTextConverterProps {
   signalConfidence?: number;
   /** Tone frequency in Hz used by the decoder band-pass filter. */
   decodeFrequency?: number;
+  /** Called when the tone frequency used for file decoding changes. */
+  onDecodeFrequencyChange?: (hz: number) => void;
 }
 
 export default function MorseToTextConverter({
@@ -64,6 +72,7 @@ export default function MorseToTextConverter({
   onReceiveWpmChange,
   signalConfidence = 0,
   decodeFrequency = 600,
+  onDecodeFrequencyChange,
 }: MorseToTextConverterProps) {
   const confidence = Math.min(100, Math.max(0, signalConfidence));
   const quality = getSignalQuality(confidence);
@@ -73,6 +82,105 @@ export default function MorseToTextConverter({
       : quality === 'fair'
       ? 'bg-yellow-500'
       : 'bg-destructive';
+
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [isDecoding, setIsDecoding] = useState(false);
+  const [detectedWpm, setDetectedWpm] = useState<number | null>(null);
+  const [loadedFileName, setLoadedFileName] = useState<string | null>(null);
+  const loadedAudioRef = useRef<{
+    samples: Float32Array;
+    sampleRate: number;
+  } | null>(null);
+
+  const decodeSamples = (
+    samples: Float32Array,
+    sampleRate: number,
+    wpm: number | null,
+  ) => {
+    const result = decodeAudioSamples(samples, sampleRate, decodeFrequency, wpm);
+    setMorseInput(result.morse);
+    if (wpm === null) {
+      setDetectedWpm(result.detectedWpm);
+      if (result.morse) {
+        onReceiveWpmChange?.(result.detectedWpm);
+      }
+    }
+    if (result.morse) {
+      setFileError(null);
+    } else {
+      setFileError(
+        'No Morse code found in this audio file. Try a different tone frequency or speed.',
+      );
+    }
+  };
+
+  const handleAudioFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    setFileError(null);
+    setDetectedWpm(null);
+    setLoadedFileName(null);
+    loadedAudioRef.current = null;
+
+    if (!isSupportedAudioFile(file.name)) {
+      setFileError('Unsupported file type. Use a WAV, MP3, OGG, or M4A file.');
+      input.value = '';
+      return;
+    }
+    if (file.size > AUDIO_FILE_CONFIG.MAX_FILE_BYTES) {
+      setFileError('Audio file is too large. The maximum size is 10 MB.');
+      input.value = '';
+      return;
+    }
+
+    setIsDecoding(true);
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const AudioCtx =
+        window.AudioContext ||
+        (
+          window as unknown as {
+            webkitAudioContext?: typeof AudioContext;
+          }
+        ).webkitAudioContext;
+      if (!AudioCtx) {
+        throw new Error('Audio decoding is not available in this browser.');
+      }
+
+      const audioContext = new AudioCtx();
+      try {
+        const audioBuffer = await audioContext.decodeAudioData(
+          arrayBuffer.slice(0),
+        );
+        const samples = new Float32Array(audioBuffer.getChannelData(0));
+        const data = { samples, sampleRate: audioBuffer.sampleRate };
+        loadedAudioRef.current = data;
+        setLoadedFileName(file.name);
+        decodeSamples(data.samples, data.sampleRate, null);
+      } finally {
+        if (audioContext.state !== 'closed') {
+          audioContext.close().catch(() => {});
+        }
+      }
+    } catch (error) {
+      console.error('Failed to decode audio file:', error);
+      setFileError(
+        'Could not decode this audio file. Use a WAV, MP3, OGG, or M4A file.',
+      );
+    } finally {
+      setIsDecoding(false);
+    }
+  };
+
+  const handleDecodeAgain = () => {
+    const data = loadedAudioRef.current;
+    if (!data) return;
+    decodeSamples(data.samples, data.sampleRate, receiveWpm);
+  };
   return (
     <>
       {/* Audio Input Mode Toggle */}
@@ -304,21 +412,74 @@ export default function MorseToTextConverter({
             {/* File Input Section */}
             {audioInputMode === 'file' && (
               <div className='flex flex-col items-center gap-4 py-4'>
+                {/* File decode settings */}
+                <div className='w-full max-w-xs space-y-4'>
+                  <div className='space-y-2'>
+                    <div className='flex items-center justify-between gap-2'>
+                      <label
+                        htmlFor='decode-tone-file'
+                        className='text-sm font-medium'
+                      >
+                        Tone frequency
+                      </label>
+                      <span className='rounded-md bg-primary/10 px-2 py-0.5 text-xs font-mono text-primary'>
+                        {decodeFrequency} Hz
+                      </span>
+                    </div>
+                    {onDecodeFrequencyChange && (
+                      <input
+                        id='decode-tone-file'
+                        type='range'
+                        min={AUDIO_SLIDER_CONFIG.frequency.min}
+                        max={AUDIO_SLIDER_CONFIG.frequency.max}
+                        step={AUDIO_SLIDER_CONFIG.frequency.step}
+                        value={decodeFrequency}
+                        onChange={e =>
+                          onDecodeFrequencyChange(Number(e.target.value))
+                        }
+                        className='w-full'
+                      />
+                    )}
+                  </div>
+
+                  <div className='space-y-2'>
+                    <div className='flex items-center justify-between gap-2'>
+                      <label
+                        htmlFor='receive-wpm-file'
+                        className='text-sm font-medium'
+                      >
+                        Receive speed
+                      </label>
+                      <span className='rounded-md bg-primary/10 px-2 py-0.5 text-xs font-mono text-primary'>
+                        {receiveWpm} WPM
+                      </span>
+                    </div>
+                    {onReceiveWpmChange && (
+                      <input
+                        id='receive-wpm-file'
+                        type='range'
+                        min={DECODER_CONFIG.MIN_WPM}
+                        max={DECODER_CONFIG.MAX_WPM}
+                        step={1}
+                        value={receiveWpm}
+                        onChange={e =>
+                          onReceiveWpmChange(Number(e.target.value))
+                        }
+                        className='w-full'
+                      />
+                    )}
+                    {detectedWpm !== null && (
+                      <p className='text-xs text-muted-foreground'>
+                        Detected speed: {detectedWpm} WPM
+                      </p>
+                    )}
+                  </div>
+                </div>
+
                 <input
                   type='file'
-                  accept='audio/*'
-                  onChange={e => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        alert(
-                          'Audio file loaded. For demo, please enter Morse code manually below.',
-                        );
-                      };
-                      reader.readAsDataURL(file);
-                    }
-                  }}
+                  accept='.wav,.mp3,.ogg,.m4a,audio/*'
+                  onChange={handleAudioFileChange}
                   className='hidden'
                   id='audio-file-input'
                 />
@@ -329,12 +490,42 @@ export default function MorseToTextConverter({
                   }
                   size='lg'
                   className='gap-2'
+                  disabled={isDecoding}
                 >
                   <Volume2 className='h-4 w-4' />
-                  Load Audio File
+                  {isDecoding ? 'Decoding...' : 'Load Audio File'}
                 </Button>
+                {(loadedFileName || detectedWpm !== null) && (
+                  <div className='flex flex-col items-center gap-2'>
+                    {loadedFileName && (
+                      <p className='text-xs text-muted-foreground text-center'>
+                        Loaded: {loadedFileName}
+                      </p>
+                    )}
+                    <Button
+                      variant='secondary'
+                      size='sm'
+                      onClick={handleDecodeAgain}
+                      disabled={isDecoding || !loadedFileName}
+                    >
+                      Decode again
+                    </Button>
+                    <p className='text-xs text-muted-foreground text-center'>
+                      Adjust the speed or tone, then click Decode again.
+                    </p>
+                  </div>
+                )}
+                {fileError && (
+                  <div
+                    role='alert'
+                    className='w-full max-w-xs rounded-md bg-destructive/10 p-3 text-sm text-destructive'
+                  >
+                    {fileError}
+                  </div>
+                )}
                 <p className='text-xs text-muted-foreground text-center'>
-                  Load an audio file containing Morse code
+                  Load an audio file containing Morse code. Supported formats:
+                  WAV, MP3, OGG, and M4A.
                 </p>
               </div>
             )}

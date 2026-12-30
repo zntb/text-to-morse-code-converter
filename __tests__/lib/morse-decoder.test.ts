@@ -38,10 +38,9 @@ describe('getDecoderThresholds', () => {
     const thresholds = getDecoderThresholds(20);
     // Dot = 60 ms at 20 WPM.
     expect(thresholds.dotMinThreshold).toBe(24);
-    expect(thresholds.dashThreshold).toBe(150);
-    expect(thresholds.elementGapThreshold).toBe(120);
-    expect(thresholds.letterGapThreshold).toBeCloseTo(282, 5);
-    expect(thresholds.wordGapThreshold).toBe(600);
+    expect(thresholds.dashThreshold).toBe(120);
+    expect(thresholds.letterGapThreshold).toBe(120);
+    expect(thresholds.wordGapThreshold).toBe(300);
   });
 
   it('clamps out-of-range speeds', () => {
@@ -88,12 +87,13 @@ describe('duration and gap classification', () => {
 
   it('classifies gaps at different speeds', () => {
     expect(classifyGap(50, thresholds)).toBeNull();
-    expect(classifyGap(130, thresholds)).toBe('element');
-    expect(classifyGap(300, thresholds)).toBe('letter');
-    expect(classifyGap(650, thresholds)).toBe('word');
+    expect(classifyGap(130, thresholds)).toBe('letter');
+    expect(classifyGap(190, thresholds)).toBe('letter');
+    expect(classifyGap(420, thresholds)).toBe('word');
     expect(classifyGap(NaN, thresholds)).toBeNull();
 
     const fast = getDecoderThresholds(40);
+    expect(classifyGap(80, fast)).toBe('letter');
     expect(classifyGap(300, fast)).toBe('word');
   });
 });
