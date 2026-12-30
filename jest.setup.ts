@@ -8,7 +8,8 @@ class MockResizeObserver {
   disconnect = jest.fn();
 }
 
-(global as any).ResizeObserver = MockResizeObserver;
+(globalThis as { ResizeObserver?: unknown }).ResizeObserver =
+  MockResizeObserver;
 
 // Mock window.matchMedia (used by next-themes)
 Object.defineProperty(window, 'matchMedia', {
@@ -26,10 +27,14 @@ Object.defineProperty(window, 'matchMedia', {
 });
 
 // Mock requestAnimationFrame
-(global as any).requestAnimationFrame = (cb: FrameRequestCallback) =>
+const globalWithAnimation = globalThis as {
+  requestAnimationFrame?: (cb: FrameRequestCallback) => number;
+  cancelAnimationFrame?: (id: number) => void;
+};
+globalWithAnimation.requestAnimationFrame = (cb: FrameRequestCallback) =>
   setTimeout(() => cb(Date.now()), 16) as unknown as number;
 
-(global as any).cancelAnimationFrame = (id: number) => clearTimeout(id);
+globalWithAnimation.cancelAnimationFrame = (id: number) => clearTimeout(id);
 
 // Mock HTMLCanvasElement.getContext
 HTMLCanvasElement.prototype.getContext = jest.fn().mockReturnValue({

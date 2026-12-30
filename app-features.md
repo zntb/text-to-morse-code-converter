@@ -112,6 +112,14 @@ Would you like me to implement any of these improvements? I recommend starting w
 - QSO presets: `CQ CQ DE {CALL} {CALL} K`, `CQ TEST`, `QRZ?`, `UR RST 599 599`, `QSO` (`NAME {NAME} QTH {QTH}`), `NAME/QTH`, `RIG/ANT/PWR`, `TU 73 ... <SK>`, `QSL 73 ... <SK>`, plus SOS, MAYDAY, 73, 88
 - Placeholders `{CALL}`, `{NAME}`, `{QTH}`, `{RIG}`, `{ANT}`, `{PWR}` are filled from the profile; empty fields use clear fallbacks such as `N0CALL`
 - Speed, tone frequency, and volume are saved on this device and restored on reload
+- Custom presets can be added, renamed, deleted, and moved left or right (`lib/presets.ts`)
+- Duplicate preset names are rejected without regard to case, including names that match a built-in preset
+- Stored custom presets are checked on load and invalid entries are dropped
+
+### Morse Decoding Fix
+- Morse-to-text decoding now prefers Latin letters, digits, and punctuation when a code is shared with Greek, Cyrillic, Japanese, or Arabic characters
+- For example, `.-` decodes to `A` and `...` decodes to `S` instead of Arabic or Japanese characters
+- Tests for the new preset helpers are in `__tests__/lib/presets.test.ts`
 
 ### Q-Code and CW Abbreviation Reference
 - New `components/QCodeTable.tsx` with search, group filters, and click-to-play audio

@@ -49,8 +49,12 @@ const mockAudioContextConstructor = jest.fn().mockImplementation(() => mockAudio
 beforeEach(() => {
   jest.clearAllMocks();
   // Mock AudioContext
-  (window as any).AudioContext = mockAudioContextConstructor;
-  (window as any).webkitAudioContext = undefined;
+  const windowWithAudio = window as unknown as {
+    AudioContext: unknown;
+    webkitAudioContext?: unknown;
+  };
+  windowWithAudio.AudioContext = mockAudioContextConstructor;
+  windowWithAudio.webkitAudioContext = undefined;
 });
 
 describe('CharacterReferenceTable', () => {

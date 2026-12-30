@@ -27,7 +27,7 @@ import {
 } from '@/lib/morse-conversion';
 
 import { AudioInputMode } from './conversion-mode-toggle';
-import PresetButtons from './PresetButtons';
+import PresetButtons, { BUILT_IN_PRESETS } from './PresetButtons';
 import ConverterHeader from './ConverterHeader';
 import MorseToTextConverter from './MorseToTextConverter';
 import ConverterFooter from './ConverterFooter';
@@ -47,7 +47,7 @@ import {
   getMicrophoneErrorMessage,
   normalizeNumberArray,
 } from '@/lib/utils';
-import type { PresetMessage, StatusNotice as StatusNoticeType } from '@/lib/types';
+import type { StatusNotice as StatusNoticeType } from '@/lib/types';
 import {
   applyStationProfile,
   DEFAULT_STATION_PROFILE,
@@ -68,6 +68,13 @@ import { useAudioContext } from '@/lib/useAudioContext';
 import { playTone as playToneAudio } from '@/lib/playTone';
 import { audioBufferToWav } from '@/lib/audio-utils';
 import { useLocalStorage } from '@/lib/useLocalStorage';
+import {
+  createPreset,
+  isDuplicatePresetName,
+  movePreset,
+  renamePreset,
+  sanitizeCustomPresets,
+} from '@/lib/presets';
 
 export default function Converter() {
   // --- State Management ---
@@ -167,7 +174,14 @@ export default function Converter() {
   const [audioLevel, setAudioLevel] = useState(0);
 
   // Custom presets state (persisted to localStorage)
-  const [customPresets, setCustomPresets] = useLocalStorage<PresetMessage[]>('morse-custom-presets', []);
+  const [storedCustomPresets, setCustomPresets] = useLocalStorage<unknown>(
+    'morse-custom-presets',
+    [],
+  );
+  const customPresets = useMemo(
+    () => sanitizeCustomPresets(storedCustomPresets),
+    [storedCustomPresets],
+  );
   const [showPresetInput, setShowPresetInput] = useState(false);
   const [newPresetName, setNewPresetName] = useState('');
   const [newPresetText, setNewPresetText] = useState('');
@@ -205,15 +219,27 @@ export default function Converter() {
     };
   }, [isPlaying]);
 
-  // Save custom preset
+  // Save custom preset. Reject duplicate names (ignoring case).
   const saveCustomPreset = useCallback(
     (name: string, text: string) => {
-      const newPreset: PresetMessage = {
-        id: `custom-${Date.now()}`,
-        name,
-        text,
-      };
-      setCustomPresets(prev => [...prev, newPreset]);
+      const trimmedName = name.trim();
+      const trimmedText = text.trim();
+      if (trimmedName && trimmedText) {
+        setCustomPresets((prev: unknown) => {
+          const current = sanitizeCustomPresets(prev);
+          const existingNames = [
+            ...BUILT_IN_PRESETS.map(preset => preset.name),
+            ...current.map(preset => preset.name),
+          ];
+          if (isDuplicatePresetName(trimmedName, existingNames)) {
+            return current;
+          }
+          return [
+            ...current,
+            createPreset(trimmedName, trimmedText, `custom-${Date.now()}`),
+          ];
+        });
+      }
       setNewPresetName('');
       setNewPresetText('');
       setShowPresetInput(false);
@@ -224,7 +250,39 @@ export default function Converter() {
   // Delete custom preset
   const deleteCustomPreset = useCallback(
     (id: string) => {
-      setCustomPresets(prev => prev.filter(p => p.id !== id));
+      setCustomPresets((prev: unknown) =>
+        sanitizeCustomPresets(prev).filter(preset => preset.id !== id),
+      );
+    },
+    [setCustomPresets],
+  );
+
+  // Rename a custom preset. Reject duplicate names (ignoring case).
+  const renameCustomPreset = useCallback(
+    (id: string, name: string) => {
+      const trimmedName = name.trim();
+      if (!trimmedName) return;
+      setCustomPresets((prev: unknown) => {
+        const current = sanitizeCustomPresets(prev);
+        const otherNames = [
+          ...BUILT_IN_PRESETS.map(preset => preset.name),
+          ...current
+            .filter(preset => preset.id !== id)
+            .map(preset => preset.name),
+        ];
+        if (isDuplicatePresetName(trimmedName, otherNames)) return current;
+        return renamePreset(current, id, trimmedName);
+      });
+    },
+    [setCustomPresets],
+  );
+
+  // Move a custom preset left (-1) or right (1)
+  const moveCustomPreset = useCallback(
+    (id: string, direction: -1 | 1) => {
+      setCustomPresets((prev: unknown) =>
+        movePreset(sanitizeCustomPresets(prev), id, direction),
+      );
     },
     [setCustomPresets],
   );
@@ -282,10 +340,9 @@ export default function Converter() {
   const textHighlightRef = useRef<HTMLSpanElement>(null);
   const playbackAbortControllerRef = useRef<AbortController | null>(null);
 
-  // --- Debounced Input Handler (Moved to useCallback for stability) ---
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const debouncedSetInputText = useCallback(
-    debounce((text: string) => setInputText(text), 300),
+  // --- Debounced Input Handler ---
+  const debouncedSetInputText = useMemo(
+    () => debounce((text: string) => setInputText(text), 300),
     [],
   );
 
@@ -331,12 +388,7 @@ export default function Converter() {
 
   // --- Morse Code Conversion ---
   // Uses imported pure functions from lib/morse-conversion.ts
-  const convertToTextCallback = useCallback(convertToText, []);
-
-  const decodedText = useMemo(
-    () => convertToTextCallback(morseInput),
-    [morseInput, convertToTextCallback],
-  );
+  const decodedText = useMemo(() => convertToText(morseInput), [morseInput]);
 
   // --- Enumerate Audio Devices ---
   // Never asks for microphone access unless requirePermission is true.
@@ -388,6 +440,8 @@ export default function Converter() {
 
   // List devices on mount and when devices change. No permission prompt here.
   useEffect(() => {
+    // Device listing is an external system sync, so it is safe to run on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     enumerateAudioDevices(false);
 
     const mediaDevices = navigator.mediaDevices;
@@ -848,20 +902,20 @@ export default function Converter() {
   );
 
   // Save to history when input changes (debounced)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const saveToHistoryDebounced = useCallback(
-    debounce(
-      (
-        text: string,
-        output: string,
-        mode: 'text-to-morse' | 'morse-to-text',
-      ) => {
-        if (text.trim()) {
-          addToHistory(text, output, mode);
-        }
-      },
-      2000,
-    ),
+  const saveToHistoryDebounced = useMemo(
+    () =>
+      debounce(
+        (
+          text: string,
+          output: string,
+          mode: 'text-to-morse' | 'morse-to-text',
+        ) => {
+          if (text.trim()) {
+            addToHistory(text, output, mode);
+          }
+        },
+        2000,
+      ),
     [addToHistory],
   );
 
@@ -1300,17 +1354,15 @@ export default function Converter() {
         }
       }
 
-      // Use scheduled playback for smooth, precise audio
-      // This schedules all audio events upfront and returns when playback is complete
-      await playAllTonesScheduled(morseCode, timing, abortSignal);
-
-      // Handle repeat - schedule additional plays if needed
-      if (repeat && !abortSignal.aborted && isPlayingRef.current) {
-        // Wait a bit then recursively call to repeat
-        await sleep(TIMING_CONFIG.REPEAT_DELAY);
-        if (!abortSignal.aborted && isPlayingRef.current) {
-          playMorseCode();
-          return; // Early return since the new call will handle cleanup
+      // Use scheduled playback for smooth, precise audio.
+      // Repeat plays again after a short delay until stopped or aborted.
+      let keepPlaying = true;
+      while (keepPlaying && !abortSignal.aborted && isPlayingRef.current) {
+        await playAllTonesScheduled(morseCode, timing, abortSignal);
+        if (repeat && !abortSignal.aborted && isPlayingRef.current) {
+          await sleep(TIMING_CONFIG.REPEAT_DELAY);
+        } else {
+          keepPlaying = false;
         }
       }
     } catch (error) {
@@ -1596,7 +1648,7 @@ export default function Converter() {
       }
       setInputText(value);
     },
-    [speed, repeat, frequency, showNotice],
+    [speed, repeat, frequency, showNotice, setSpeed, setFrequency],
   );
 
   // --- Keyboard Shortcuts (Enhanced) ---
@@ -1688,6 +1740,8 @@ export default function Converter() {
                         newPresetText={newPresetText}
                         onApplyPreset={applyPreset}
                         onDeletePreset={deleteCustomPreset}
+                        onRenamePreset={renameCustomPreset}
+                        onMovePreset={moveCustomPreset}
                         onShowPresetInput={setShowPresetInput}
                         onNewPresetNameChange={setNewPresetName}
                         onNewPresetTextChange={setNewPresetText}

@@ -47,7 +47,6 @@ test.describe('Text to Morse Conversion', () => {
   test('handles punctuation', async ({ page }) => {
     await page.locator('textarea').first().fill('?');
     // The morse output section has '..--..' - target the output section specifically
-    const morseSection = page.getByText('Morse Output').locator('..');
     // Verify at least one morse code element contains ..--..
     await expect(page.getByText('..--..').first()).toBeVisible();
   });

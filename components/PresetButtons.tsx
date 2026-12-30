@@ -1,7 +1,14 @@
 'use client';
 
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, Pencil, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { PresetMessage } from '@/lib/types';
+import {
+  isDuplicatePresetName,
+  validatePreset,
+  validatePresetName,
+} from '@/lib/presets';
 
 interface PresetButtonsProps {
   customPresets: PresetMessage[];
@@ -10,6 +17,8 @@ interface PresetButtonsProps {
   newPresetText: string;
   onApplyPreset: (text: string) => void;
   onDeletePreset: (id: string) => void;
+  onRenamePreset: (id: string, name: string) => void;
+  onMovePreset: (id: string, direction: -1 | 1) => void;
   onShowPresetInput: (show: boolean) => void;
   onNewPresetNameChange: (name: string) => void;
   onNewPresetTextChange: (text: string) => void;
@@ -49,11 +58,67 @@ export default function PresetButtons({
   newPresetText,
   onApplyPreset,
   onDeletePreset,
+  onRenamePreset,
+  onMovePreset,
   onShowPresetInput,
   onNewPresetNameChange,
   onNewPresetTextChange,
   onSavePreset,
 }: PresetButtonsProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [newPresetError, setNewPresetError] = useState<string | null>(null);
+
+  const builtInNames = BUILT_IN_PRESETS.map(preset => preset.name);
+  const allNames = [
+    ...builtInNames,
+    ...customPresets.map(preset => preset.name),
+  ];
+  const duplicateNewName =
+    newPresetName.trim() !== '' &&
+    isDuplicatePresetName(newPresetName, allNames);
+  const saveDisabled =
+    !newPresetName.trim() || !newPresetText.trim() || duplicateNewName;
+
+  const handleSavePreset = () => {
+    const error = validatePreset(newPresetName, newPresetText, allNames);
+    if (error) {
+      setNewPresetError(error);
+      return;
+    }
+    setNewPresetError(null);
+    onSavePreset(newPresetName.trim(), newPresetText.trim());
+  };
+
+  const startRename = (preset: PresetMessage) => {
+    setEditingId(preset.id);
+    setEditingName(preset.name);
+    setRenameError(null);
+  };
+
+  const cancelRename = () => {
+    setEditingId(null);
+    setEditingName('');
+    setRenameError(null);
+  };
+
+  const handleRenamePreset = (id: string) => {
+    const otherNames = [
+      ...builtInNames,
+      ...customPresets
+        .filter(preset => preset.id !== id)
+        .map(preset => preset.name),
+    ];
+    const error = validatePresetName(editingName, otherNames);
+    if (error) {
+      setRenameError(error);
+      return;
+    }
+    onRenamePreset(id, editingName.trim());
+    cancelRename();
+  };
+
   return (
     <div className='space-y-3'>
       <div className='flex items-center gap-2 text-xs text-muted-foreground'>
@@ -73,64 +138,126 @@ export default function PresetButtons({
           </Button>
         ))}
         {/* Custom Presets */}
-        {customPresets.map(preset => (
+        {customPresets.map((preset, index) => (
           <div key={preset.id} className='flex items-center gap-1'>
-            <Button
-              variant='outline'
-              size='sm'
-              onClick={() => onApplyPreset(preset.text)}
-              className='text-xs'
-            >
-              {preset.name}
-            </Button>
-            <Button
-              variant='ghost'
-              size='sm'
-              onClick={() => onDeletePreset(preset.id)}
-              className='h-6 w-6 p-0 text-destructive hover:text-destructive'
-            >
-              <svg
-                xmlns='http://www.w3.org/2000/svg'
-                width='14'
-                height='14'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                strokeWidth='2'
-                strokeLinecap='round'
-                strokeLinejoin='round'
-              >
-                <path d='M18 6 6 18' />
-                <path d='m6 6 12 12' />
-              </svg>
-            </Button>
+            {editingId === preset.id ? (
+              <div className='flex flex-wrap items-center gap-1'>
+                <input
+                  type='text'
+                  aria-label={`New name for ${preset.name}`}
+                  placeholder='Name'
+                  value={editingName}
+                  onChange={e => {
+                    setEditingName(e.target.value);
+                    setRenameError(null);
+                  }}
+                  className='h-8 w-24 rounded-md border border-input bg-background px-2 text-xs'
+                />
+                <Button
+                  size='sm'
+                  onClick={() => handleRenamePreset(preset.id)}
+                  disabled={!editingName.trim()}
+                  className='h-8'
+                >
+                  Save
+                </Button>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  onClick={cancelRename}
+                  className='h-8'
+                >
+                  Cancel
+                </Button>
+                {renameError && (
+                  <p role='alert' className='text-xs text-destructive'>
+                    {renameError}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => onApplyPreset(preset.text)}
+                  className='text-xs'
+                >
+                  {preset.name}
+                </Button>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  aria-label={`Move ${preset.name} left`}
+                  title='Move left'
+                  onClick={() => onMovePreset(preset.id, -1)}
+                  disabled={index === 0}
+                  className='h-6 w-6 p-0'
+                >
+                  <ArrowLeft className='h-3.5 w-3.5' />
+                </Button>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  aria-label={`Move ${preset.name} right`}
+                  title='Move right'
+                  onClick={() => onMovePreset(preset.id, 1)}
+                  disabled={index === customPresets.length - 1}
+                  className='h-6 w-6 p-0'
+                >
+                  <ArrowRight className='h-3.5 w-3.5' />
+                </Button>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  aria-label={`Rename ${preset.name}`}
+                  title='Rename preset'
+                  onClick={() => startRename(preset)}
+                  className='h-6 w-6 p-0'
+                >
+                  <Pencil className='h-3.5 w-3.5' />
+                </Button>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  aria-label={`Delete ${preset.name}`}
+                  title='Delete preset'
+                  onClick={() => onDeletePreset(preset.id)}
+                  className='h-6 w-6 p-0 text-destructive hover:text-destructive'
+                >
+                  <X className='h-3.5 w-3.5' />
+                </Button>
+              </>
+            )}
           </div>
         ))}
         {/* Add Custom Preset Button */}
         {showPresetInput ? (
-          <div className='flex items-center gap-1'>
+          <div className='flex flex-wrap items-center gap-1'>
             <input
               type='text'
               placeholder='Name'
               value={newPresetName}
-              onChange={e => onNewPresetNameChange(e.target.value)}
+              onChange={e => {
+                onNewPresetNameChange(e.target.value);
+                setNewPresetError(null);
+              }}
               className='h-8 w-20 rounded-md border border-input bg-background px-2 text-xs'
             />
             <input
               type='text'
               placeholder='Message'
               value={newPresetText}
-              onChange={e => onNewPresetTextChange(e.target.value)}
+              onChange={e => {
+                onNewPresetTextChange(e.target.value);
+                setNewPresetError(null);
+              }}
               className='h-8 w-24 rounded-md border border-input bg-background px-2 text-xs'
             />
             <Button
               size='sm'
-              onClick={() => {
-                if (newPresetName.trim() && newPresetText.trim()) {
-                  onSavePreset(newPresetName.trim(), newPresetText.trim());
-                }
-              }}
-              disabled={!newPresetName.trim() || !newPresetText.trim()}
+              onClick={handleSavePreset}
+              disabled={saveDisabled}
               className='h-8'
             >
               Save
@@ -139,6 +266,7 @@ export default function PresetButtons({
               variant='ghost'
               size='sm'
               onClick={() => {
+                setNewPresetError(null);
                 onShowPresetInput(false);
                 onNewPresetNameChange('');
                 onNewPresetTextChange('');
@@ -147,29 +275,24 @@ export default function PresetButtons({
             >
               Cancel
             </Button>
+            {(newPresetError || duplicateNewName) && (
+              <p role='alert' className='text-xs text-destructive'>
+                {newPresetError ??
+                  `A preset named "${newPresetName.trim()}" already exists.`}
+              </p>
+            )}
           </div>
         ) : (
           <Button
             variant='secondary'
             size='sm'
-            onClick={() => onShowPresetInput(true)}
+            onClick={() => {
+              setNewPresetError(null);
+              onShowPresetInput(true);
+            }}
             className='text-xs'
           >
-            <svg
-              xmlns='http://www.w3.org/2000/svg'
-              width='14'
-              height='14'
-              viewBox='0 0 24 24'
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2'
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              className='mr-1'
-            >
-              <path d='M5 12h14' />
-              <path d='M12 5v14' />
-            </svg>
+            <Plus className='mr-1 h-3.5 w-3.5' />
             Add Custom
           </Button>
         )}

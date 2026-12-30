@@ -21,6 +21,8 @@ interface HistoryDropdownProps {
   disabled?: boolean;
 }
 
+const emptySubscribe = () => () => {};
+
 export default function HistoryDropdown({
   history,
   onSelectItem,
@@ -28,12 +30,13 @@ export default function HistoryDropdown({
   onClearHistory,
   disabled = false,
 }: HistoryDropdownProps) {
-  // Prevent hydration mismatch by tracking mount status
-  const [isMounted, setIsMounted] = React.useState(false);
+  // Prevent hydration mismatch: false on the server, true on the client.
+  const isMounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
-  React.useEffect(() => {
-    setIsMounted(true);
-  }, []);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

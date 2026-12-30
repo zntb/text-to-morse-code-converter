@@ -120,19 +120,28 @@ describe('getUnsupportedCharacters', () => {
 });
 
 describe('convertToText', () => {
-  it('decodes Morse to some valid character from the map', () => {
-    // Note: The map has duplicate codes (e.g., '.-' matches A, Á, Α, А, أ, ア).
-    // The last entry in the map wins. So we verify the result is not '?' (unknown).
-    const result = convertToText('.-');
-    expect(TEXT_TO_MORSE_MAP['.-']).toBe(result);
-    expect(result).not.toBe('?');
+  it('prefers Latin letters when a code is shared with other scripts', () => {
+    // '.-' is also Greek Alpha, Cyrillic A, Japanese ア, and Arabic أ.
+    expect(convertToText('.-')).toBe('A');
+    expect(convertToText('...')).toBe('S');
+    expect(convertToText('---')).toBe('O');
+    expect(convertToText('-.-.')).toBe('C');
   });
 
-  it('decodes a known Morse sequence to the map value', () => {
-    expect(TEXT_TO_MORSE_MAP['.-']).toBe(convertToText('.-'));
-    expect(TEXT_TO_MORSE_MAP['...']).toBe(convertToText('...'));
-    expect(TEXT_TO_MORSE_MAP['.']).toBe(convertToText('.'));
-    expect(TEXT_TO_MORSE_MAP['-']).toBe(convertToText('-'));
+  it('decodes a known Latin Morse sequence to the map value', () => {
+    expect(TEXT_TO_MORSE_MAP['.-']).toBe('A');
+    expect(convertToText('.-')).toBe('A');
+    expect(convertToText('...')).toBe('S');
+    expect(convertToText('.')).toBe('E');
+    expect(convertToText('-')).toBe('T');
+  });
+
+  it('decodes English words and numbers from Morse', () => {
+    expect(convertToText('... --- ...')).toBe('SOS');
+    expect(convertToText('.... . .-.. .-.. --- / .-- --- .-. .-.. -..')).toBe(
+      'HELLO WORLD',
+    );
+    expect(convertToText('.---- ..--- ...--')).toBe('123');
   });
 
   it('decodes numbers from Morse', () => {

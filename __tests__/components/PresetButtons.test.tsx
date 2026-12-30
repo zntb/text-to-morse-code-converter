@@ -11,6 +11,8 @@ describe('PresetButtons', () => {
     newPresetText: '',
     onApplyPreset: jest.fn(),
     onDeletePreset: jest.fn(),
+    onRenamePreset: jest.fn(),
+    onMovePreset: jest.fn(),
     onShowPresetInput: jest.fn(),
     onNewPresetNameChange: jest.fn(),
     onNewPresetTextChange: jest.fn(),
@@ -128,10 +130,106 @@ describe('PresetButtons', () => {
         onDeletePreset={onDeletePreset}
       />,
     );
-    const deleteButtons = screen.getAllByRole('button');
-    const deleteBtn = deleteButtons.find(b => b.querySelector('svg'));
-    if (deleteBtn) fireEvent.click(deleteBtn);
+    fireEvent.click(screen.getByLabelText('Delete Custom1'));
     expect(onDeletePreset).toHaveBeenCalledWith('custom-1');
+  });
+
+  it('calls onMovePreset for left and right moves', () => {
+    const onMovePreset = jest.fn();
+    const customPresets = [
+      { id: 'custom-1', name: 'First', text: 'ONE' },
+      { id: 'custom-2', name: 'Second', text: 'TWO' },
+    ];
+    render(
+      <PresetButtons
+        {...defaultProps}
+        customPresets={customPresets}
+        onMovePreset={onMovePreset}
+      />,
+    );
+    expect(screen.getByLabelText('Move First left')).toBeDisabled();
+    expect(screen.getByLabelText('Move Second right')).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Move Second left'));
+    expect(onMovePreset).toHaveBeenCalledWith('custom-2', -1);
+    fireEvent.click(screen.getByLabelText('Move First right'));
+    expect(onMovePreset).toHaveBeenCalledWith('custom-1', 1);
+  });
+
+  it('renames a custom preset', () => {
+    const onRenamePreset = jest.fn();
+    const customPresets = [
+      { id: 'custom-1', name: 'Custom1', text: 'CUSTOM TEXT' },
+    ];
+    render(
+      <PresetButtons
+        {...defaultProps}
+        customPresets={customPresets}
+        onRenamePreset={onRenamePreset}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('Rename Custom1'));
+    fireEvent.change(screen.getByLabelText('New name for Custom1'), {
+      target: { value: ' My Call ' },
+    });
+    fireEvent.click(screen.getByText('Save'));
+    expect(onRenamePreset).toHaveBeenCalledWith('custom-1', 'My Call');
+  });
+
+  it('shows an error when a rename uses an existing preset name', () => {
+    const onRenamePreset = jest.fn();
+    const customPresets = [
+      { id: 'custom-1', name: 'Custom1', text: 'ONE' },
+      { id: 'custom-2', name: 'Custom2', text: 'TWO' },
+    ];
+    render(
+      <PresetButtons
+        {...defaultProps}
+        customPresets={customPresets}
+        onRenamePreset={onRenamePreset}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('Rename Custom1'));
+    fireEvent.change(screen.getByLabelText('New name for Custom1'), {
+      target: { value: 'custom2' },
+    });
+    fireEvent.click(screen.getByText('Save'));
+    expect(
+      screen.getByText('A preset named "custom2" already exists.'),
+    ).toBeInTheDocument();
+    expect(onRenamePreset).not.toHaveBeenCalled();
+  });
+
+  it('shows an error and disables Save for a duplicate or reserved name', () => {
+    render(
+      <PresetButtons
+        {...defaultProps}
+        showPresetInput={true}
+        newPresetName="cq"
+        newPresetText="HELLO"
+      />,
+    );
+    expect(
+      screen.getByText('A preset named "cq" already exists.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Save')).toBeDisabled();
+  });
+
+  it('does not call onSavePreset for a duplicate custom name', () => {
+    const onSavePreset = jest.fn();
+    const customPresets = [
+      { id: 'custom-1', name: 'Mine', text: 'HELLO' },
+    ];
+    render(
+      <PresetButtons
+        {...defaultProps}
+        customPresets={customPresets}
+        showPresetInput={true}
+        newPresetName="MINE"
+        newPresetText="HELLO"
+        onSavePreset={onSavePreset}
+      />,
+    );
+    expect(screen.getByText('Save')).toBeDisabled();
   });
 
   it('calls onApplyPreset when custom preset is clicked', () => {

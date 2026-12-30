@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 test.describe('Character Reference Table', () => {
 
@@ -7,12 +7,12 @@ test.describe('Character Reference Table', () => {
   });
 
   // Helper: get the visible Character Reference card (first in DOM order)
-  const refCard = (page: any) =>
+  const refCard = (page: Page) =>
     page.locator('[data-slot="card"]').filter({ hasText: 'Character Reference' }).first();
 
   // Helper: find a character button inside the ref card by its morse code (EXACT match)
   // Character buttons have a .font-mono span with the morse code, category buttons don't
-  const charButtonByMorse = (page: any, morse: string) =>
+  const charButtonByMorse = (page: Page, morse: string) =>
     refCard(page)
       .locator('button')
       .filter({
@@ -23,7 +23,7 @@ test.describe('Character Reference Table', () => {
       .first();
 
   // Helper: get the first character button (any character) in the ref card
-  const firstCharButton = (page: any) =>
+  const firstCharButton = (page: Page) =>
     refCard(page).locator('button').filter({ has: page.locator('.font-mono') }).first();
 
   test('is present and expanded by default', async ({ page }) => {

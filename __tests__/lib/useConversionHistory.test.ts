@@ -29,7 +29,6 @@ Object.defineProperty(window, 'localStorage', {
 
 // Mock Date.now() to return increasing timestamps
 let nowCounter = 1000;
-const originalDateNow = Date.now;
 Date.now = jest.fn(() => {
   nowCounter++;
   return nowCounter;

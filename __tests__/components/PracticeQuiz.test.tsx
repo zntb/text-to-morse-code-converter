@@ -41,8 +41,14 @@ const mockAudioContext = {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  (window as any).AudioContext = jest.fn().mockImplementation(() => mockAudioContext);
-  (window as any).webkitAudioContext = undefined;
+  const windowWithAudio = window as unknown as {
+    AudioContext: unknown;
+    webkitAudioContext?: unknown;
+  };
+  windowWithAudio.AudioContext = jest
+    .fn()
+    .mockImplementation(() => mockAudioContext);
+  windowWithAudio.webkitAudioContext = undefined;
 });
 
 describe('PracticeQuiz', () => {

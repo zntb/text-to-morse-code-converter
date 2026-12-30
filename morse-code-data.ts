@@ -223,10 +223,16 @@ export const MORSE_CODE_MAP: { [key: string]: string } = Object.fromEntries(
   MORSE_CODE_ENTRIES,
 );
 
-/** Morse code → Character reverse mapping (last duplicate wins) */
+/**
+ * Morse code → Character reverse mapping.
+ * The first entry for a code wins, so Latin letters, digits, and punctuation
+ * decode before extended scripts such as Greek, Cyrillic, Japanese, and Arabic.
+ */
 export const TEXT_TO_MORSE_MAP: { [key: string]: string } = {};
 for (const [char, morse] of MORSE_CODE_ENTRIES) {
-  TEXT_TO_MORSE_MAP[morse] = char;
+  if (!(morse in TEXT_TO_MORSE_MAP)) {
+    TEXT_TO_MORSE_MAP[morse] = char;
+  }
 }
 
 /**

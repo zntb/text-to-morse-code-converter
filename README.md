@@ -1,8 +1,8 @@
 # 🔊 Morse Code Converter
 
-A modern, feature-rich web application for converting text to Morse code with real-time audio playback and visualization. Built with Next.js 15, React 19, and TypeScript.
+A modern, feature-rich web application for converting text to Morse code with real-time audio playback and visualization. Built with Next.js 16, React 19, and TypeScript.
 
-[![Next.js](https://img.shields.io/badge/Next.js-15.3-black?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5-black?style=flat-square&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.0-blue?style=flat-square&logo=react)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.0-38bdf8?style=flat-square&logo=tailwind-css)](https://tailwindcss.com/)
@@ -25,7 +25,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 
 ### 🎯 Core Functionality
 
-- **Bidirectional Conversion**: Convert text to Morse code AND Morse code to text
+- **Bidirectional Conversion**: Convert text to Morse code AND Morse code to text. Decoded Morse uses Latin letters, digits, and punctuation first.
 - **Audio Playback**: High-quality audio generation with Web Audio API
 - **Real-time Audio Recognition**: Convert Morse code from microphone input to text
 - **Multi-Language Support**: Supports Latin, Greek, Cyrillic, Japanese (Katakana/Wabun), and Arabic scripts
@@ -66,7 +66,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **Prosigns**: Type prosign tags such as `<AR>`, `<AS>`, `<BT>`, `<KN>`, `<SK>`, `<HH>`, `<VE>`, and `<SOS>`. Each plays as one character with no inner letter gap.
 - **Station Profile**: Save your callsign, name, QTH, rig, antenna, and power. QSO presets fill in `{CALL}`, `{NAME}`, `{QTH}`, `{RIG}`, `{ANT}`, and `{PWR}` from the profile.
 - **Saved Settings**: Speed, tone frequency, and volume are saved on this device and restored on reload.
-- **QSO Presets**: CQ, CQ TEST, QRZ?, RST 599, QSO, NAME/QTH, RIG/ANT/PWR, TU 73, QSL 73, SOS, MAYDAY, 73, 88, and custom presets.
+- **QSO Presets**: CQ, CQ TEST, QRZ?, RST 599, QSO, NAME/QTH, RIG/ANT/PWR, TU 73, QSL 73, SOS, MAYDAY, 73, 88, and custom presets. Rename, delete, and reorder custom presets. Duplicate names are not allowed.
 - **Q-Code & CW Abbreviation Table**: Searchable table of common Q-codes, abbreviations, and prosigns. Click an entry to hear its Morse code.
 - **Hearing Safety**: Output volume is capped, playback has a soft start, and settings show a hearing safety note.
 
@@ -202,7 +202,7 @@ nextjs-morse-code-converter/
 
 ### Core Framework
 
-- **[Next.js 15.3](https://nextjs.org/)** - React framework with App Router
+- **[Next.js 16.5](https://nextjs.org/)** - React framework with App Router
 - **[React 19](https://react.dev/)** - UI library
 - **[TypeScript 5](https://www.typescriptlang.org/)** - Type safety
 
