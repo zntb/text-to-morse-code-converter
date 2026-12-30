@@ -39,6 +39,7 @@ import WaveformCanvas from './WaveformCanvas';
 import PracticeQuiz from './PracticeQuiz';
 import QsoSimulator from './QsoSimulator';
 import KeyerPractice from './KeyerPractice';
+import ContestDrills from './ContestDrills';
 import PlaybackProgress from './PlaybackProgress';
 import CharacterReferenceTable from './CharacterReferenceTable';
 import QCodeTable from './QCodeTable';
@@ -174,7 +175,7 @@ export default function Converter() {
     'text-to-morse' | 'morse-to-text' | 'practice'
   >('text-to-morse');
   const [practiceView, setPracticeView] = useState<
-    'quiz' | 'qso' | 'keyer'
+    'quiz' | 'qso' | 'keyer' | 'drills'
   >('quiz');
   const [audioInputMode, setAudioInputMode] =
     useState<AudioInputMode>('microphone');
@@ -1752,13 +1753,22 @@ export default function Converter() {
                 >
                   Keyer Practice
                 </Button>
+                <Button
+                  variant={practiceView === 'drills' ? 'default' : 'outline'}
+                  size='sm'
+                  onClick={() => setPracticeView('drills')}
+                >
+                  Callsign Drills
+                </Button>
               </div>
               {practiceView === 'quiz' ? (
                 <PracticeQuiz />
               ) : practiceView === 'qso' ? (
                 <QsoSimulator profile={profile} />
-              ) : (
+              ) : practiceView === 'keyer' ? (
                 <KeyerPractice />
+              ) : (
+                <ContestDrills />
               )}
             </div>
           ) : conversionMode === 'text-to-morse' ? (

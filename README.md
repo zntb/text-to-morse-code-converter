@@ -88,6 +88,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **Koch Drill Sets**: Learn characters in the standard Koch order. Start with K and M and unlock the next character after a good score (at least 10 answers and 80% accuracy). Progress is saved on this device.
 - **On-Air QSO Simulator**: Practice a full short CW contact with a random station: answer a CQ call, exchange signal reports, name, QTH, and rig, then sign off with 73 and `<SK>`. Get hints for missing parts and hear each station message at normal or slow speed.
 - **Paddle and Straight-Key Practice**: Use `Z`/`X` (or the left/right arrow keys) as iambic paddles, or hold Space as a straight key. See the decoded characters, check element and gap timing, and highlight timing errors. Includes iambic Mode A/B and a dit/dah memory toggle.
+- **Callsign and Contest Drills**: Copy common and DX callsigns, similar-sounding calls, RST reports, and contest exchanges from Morse audio. Type what you hear, get part-level hints for wrong answers, and track your weakest items.
 - **Character Reference Table**: Expandable Morse code cheat sheet with searchable alphabet/number table
 - **Audio Playback on Hover/Tap**: Hear each character's Morse code in the reference table
 - **Preset Messages**: Quick-access buttons for common amateur radio messages:

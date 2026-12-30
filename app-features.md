@@ -186,6 +186,22 @@ Would you like me to implement any of these improvements? I recommend starting w
 - **Reset** clears the decoded text, timing score, and error list
 - Helpers in `lib/keyer.ts`; tests in `__tests__/lib/keyer.test.ts` and `__tests__/components/KeyerPractice.test.tsx`
 
+### Callsign and Contest Drills
+- New **Callsign Drills** tab in Practice mode (`components/ContestDrills.tsx`)
+- Five drill sets: **Common callsigns**, **DX callsigns**, **Similar calls**, **RST reports**, and **Contest exchanges**
+- Common calls: US-style calls with K, W, N, or two-letter KB–KZ prefixes and a district digit
+- DX calls: international prefixes such as DL, G, F, JA, VK, ZL, HB9, and 4X; prefixes ending in a digit get no extra digit
+- Similar calls: pairs that differ by one dot or dash in the last letter, such as K1ABE and K1ABI
+- RST reports: 599, 579, 589, 569, 559, 549, 539, 449, 339, 229, and 5NN
+- Contest exchanges: callsign, report, and CQ zone (01–40) or ARRL section, such as `K1ABC 5NN 05` or `W1AW 599 EMA`
+- Copy drill: the item plays as Morse audio, and the user types what they heard
+- **Play Again** and **Slow Repeat** buttons; answer stays hidden until checked
+- Wrong answers show the correct copy, a hint, and the Morse pattern; contest exchanges give part-level hints (callsign, report, zone/section, order)
+- Tracks attempts, correct answers, accuracy, and weakest items; changing the drill set resets the session
+- Speed (5–30 WPM), volume, and frequency sliders
+- Clear button on the copy input; Enter checks the answer and moves to the next question
+- Helpers in `lib/contest-drills.ts`; tests in `__tests__/lib/contest-drills.test.ts` and `__tests__/components/ContestDrills.test.tsx`
+
 ### Clear Buttons on Input Fields
 - Clear button on the text-to-morse textarea, the Morse-to-text textarea, and each station profile field
 - Clear buttons on custom preset name and message inputs

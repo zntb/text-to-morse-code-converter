@@ -139,8 +139,24 @@ Practice mode now has a **Keyer Practice** tab (`components/KeyerPractice.tsx`) 
 
 The timing and paddle helpers are in `lib/keyer.ts`, with tests in `__tests__/lib/keyer.test.ts` and `__tests__/components/KeyerPractice.test.tsx`.
 
-### 2.6 Callsign and contest drills
-Add drill sets for callsigns (common prefixes, DX calls, similar-sounding calls), RST reports, and contest exchanges. Callsign copy is the hardest part of real contacts, so it deserves its own mode.
+### 2.6 Callsign and contest drills — Done
+Practice mode now has a **Callsign Drills** tab (`components/ContestDrills.tsx`) next to the quiz, QSO simulator, and keyer practice:
+
+- **Common callsigns:** random US-style calls with common prefixes (K, W, N, and two-letter KB–KZ prefixes), with a district digit and 2–3 letter suffix, such as `K1ABC` or `W2XY`.
+- **DX callsigns:** random international calls with common DX prefixes: DL, G, M, F, I, EA, CT, PA, ON, SM, LA, OH, OZ, HB9, OE, SP, OK, OM, YO, LZ, UR, UA, JA, HL, BY, VK, ZL, PY, LU, VE, XE, ZS, 4X, 5B, VU, HS, 9M, and YB. Prefixes that end in a digit (like HB9) do not get an extra district digit.
+- **Similar calls:** callsigns that differ by one dot or dash in the last letter, such as `K1ABE` / `K1ABI` (E/I), `K1ABT` / `K1ABM` (T/M), or `K7AEC` / `K7AEK` (C/K).
+- **RST reports:** random reports such as `599`, `579`, `589`, `569`, `559`, `549`, `539`, `449`, `339`, `229`, and contest shorthand `5NN`.
+- **Contest exchanges:** a random callsign, a report, and a CQ zone (`01`–`40`) or ARRL section, for example `K1ABC 5NN 05` or `W1AW 599 EMA`.
+
+The drill works as a copy exercise:
+
+- The item is sent as Morse audio when it appears. **Play Again** and **Slow Repeat** (about 60% of the chosen speed, minimum 5 WPM) are available. The answer stays hidden until the user checks it.
+- The user types what they copied and presses **Check Answer** (or Enter). Case and extra spaces do not matter.
+- A wrong copy shows the correct copy, a hint, and the Morse pattern. Callsign and similar-call hints ask the user to check each character or the last letter. RST hints ask for all three characters. Contest exchange hints name the missing part (callsign, report, zone/section) or the order.
+- The drill tracks attempts, correct answers, accuracy, and a weakest-items list for the current drill set. Changing the drill set resets the session.
+- Audio sliders set speed (5–30 WPM), volume, and tone frequency.
+
+The drill data, generators, and answer checks are in `lib/contest-drills.ts`, with tests in `__tests__/lib/contest-drills.test.ts` and `__tests__/components/ContestDrills.test.tsx`.
 
 ---
 
@@ -262,6 +278,7 @@ Added tests for:
 - Koch-order helpers and practice quiz progression (`__tests__/lib/koch.test.ts`, `__tests__/components/PracticeQuiz.test.tsx`).
 - QSO simulator data, messages, answer checks, hints, and the full contact flow (`__tests__/lib/qso-simulator.test.ts`, `__tests__/components/QsoSimulator.test.tsx`).
 - Keyer timing classification, gap checks, scoring, iambic mode A/B and memory decisions, straight-key input, and paddle input (`__tests__/lib/keyer.test.ts`, `__tests__/components/KeyerPractice.test.tsx`).
+- Callsign and contest drill generators, answer checks, hints, and the drill flow (`__tests__/lib/contest-drills.test.ts`, `__tests__/components/ContestDrills.test.tsx`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 
@@ -273,7 +290,7 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | --- | --- | --- |
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
 | 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (forgiving decoder input remains) |
-| 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator (done), keyboard keyer (done) | Mostly done (noise/fading remains) |
+| 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator (done), keyboard keyer (done), callsign and contest drills (done) | Mostly done (noise/fading remains) |
 | 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Mostly done (settings persistence and preset import/export remain) |
 
 Start with the forgiving decoder input work in Phase 2. In Phase 3, only the noise and fading practice work remains.
