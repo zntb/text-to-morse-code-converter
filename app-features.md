@@ -155,6 +155,15 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Tracks per-character (or per-word) accuracy and shows the weakest items first with accuracy and counts
 - Tests in `__tests__/components/PracticeQuiz.test.tsx`
 
+### Koch-Style Character Order and Drill Sets
+- New **Koch** difficulty option with the standard Koch order: K, M, R, S, U, A, P, T, L, O, W, I, N, J, E, F, G, H, Z, D, B, X, C, V, Y, Q, then numbers 0–9 and punctuation
+- Starts with 2 characters (K, M) and shows the current drill set
+- **Add next character** button unlocks only after at least 10 answers on the current set with at least 80% accuracy
+- **Reset Koch progress** returns to the starting set
+- Unlocked character count is saved on this device (`morse-koch-unlocked`)
+- Existing difficulty presets remain available
+- Helpers in `lib/koch.ts`; tests in `__tests__/lib/koch.test.ts` and `__tests__/components/PracticeQuiz.test.tsx`
+
 ### Clear Buttons on Input Fields
 - Clear button on the text-to-morse textarea, the Morse-to-text textarea, and each station profile field
 - Clear buttons on custom preset name and message inputs

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Volume2, RotateCcw, Trophy, Target, Zap } from 'lucide-react';
@@ -10,13 +10,24 @@ import AudioSlider from './AudioSlider';
 import { sleep } from '@/lib/utils';
 import { useAudioContext } from '@/lib/useAudioContext';
 import { playTone as playToneAudio } from '@/lib/playTone';
+import { useLocalStorage } from '@/lib/useLocalStorage';
+import {
+  clampKochCount,
+  getKochCharacters,
+  getNextKochCharacter,
+  isKochMasteryReached,
+  KOCH_MASTERY_MIN_ANSWERS,
+  KOCH_MASTERY_PERCENT,
+  KOCH_START_COUNT,
+} from '@/lib/koch';
 
 // Difficulty levels with character sets
 export type DifficultyLevel =
   | 'beginner'
   | 'intermediate'
   | 'advanced'
-  | 'expert';
+  | 'expert'
+  | 'koch';
 
 export type PracticeMode = 'visual' | 'listening';
 export type QuizKind = 'character' | 'word';
@@ -47,6 +58,11 @@ const DIFFICULTY_CONFIGS: Record<DifficultyLevel, DifficultyConfig> = {
     name: 'Expert',
     characters: Object.keys(MORSE_CODE_MAP).filter(char => char !== ' '),
     description: 'All available characters',
+  },
+  koch: {
+    name: 'Koch',
+    characters: [],
+    description: 'Koch-style drill set',
   },
 };
 
@@ -112,6 +128,17 @@ export default function PracticeQuiz() {
   const [speed, setSpeed] = useState(15);
   const [volume, setVolume] = useState(20);
   const [frequency, setFrequency] = useState(600);
+  const [storedKochUnlocked, setStoredKochUnlocked] = useLocalStorage<unknown>(
+    'morse-koch-unlocked',
+    KOCH_START_COUNT,
+  );
+  const kochUnlocked = clampKochCount(storedKochUnlocked);
+  const kochCharacters = useMemo(
+    () => getKochCharacters(kochUnlocked),
+    [kochUnlocked],
+  );
+  const nextKochCharacter = getNextKochCharacter(kochUnlocked);
+  const kochMasteryReached = isKochMasteryReached(stats.correct, stats.total);
 
   // Audio context (shared hook)
   const { initAudioContext } = useAudioContext({ createAnalyser: true });
@@ -186,9 +213,12 @@ export default function PracticeQuiz() {
 
   // Generate a new question
   const generateQuestion = useCallback(() => {
-    const config = DIFFICULTY_CONFIGS[difficulty];
     const isWord = quizKind === 'word';
-    const pool = isWord ? PRACTICE_WORDS : config.characters;
+    const pool = isWord
+      ? PRACTICE_WORDS
+      : difficulty === 'koch'
+      ? kochCharacters
+      : DIFFICULTY_CONFIGS[difficulty].characters;
     const answer = pool[Math.floor(Math.random() * pool.length)];
     const morse = isWord
       ? answer
@@ -208,6 +238,8 @@ export default function PracticeQuiz() {
 
     const numOptions = isWord
       ? 4
+      : difficulty === 'koch'
+      ? Math.min(4, pool.length)
       : difficulty === 'beginner'
       ? 4
       : difficulty === 'intermediate'
@@ -223,7 +255,7 @@ export default function PracticeQuiz() {
       () => Math.random() - 0.5,
     );
     setOptions(shuffledOptions);
-  }, [difficulty, quizKind]);
+  }, [difficulty, quizKind, kochCharacters]);
 
   // Start a new quiz
   const startQuiz = useCallback(() => {
@@ -310,6 +342,31 @@ export default function PracticeQuiz() {
   const slowWpm = Math.max(5, Math.round(speed * 0.6));
   const isListening = practiceMode === 'listening';
   const showPattern = !isListening || showResult;
+  const difficultyDescription =
+    quizKind === 'word'
+      ? 'Common CW words (CQ, DE, 73, SOS, TEST, NAME, QTH, RST, ...)'
+      : difficulty === 'koch'
+      ? `Koch order: ${kochCharacters.join(' ')} (${kochCharacters.length} characters unlocked)`
+      : DIFFICULTY_CONFIGS[difficulty].description;
+
+  const addNextKochCharacter = () => {
+    if (!nextKochCharacter || !kochMasteryReached) return;
+    setStoredKochUnlocked(clampKochCount(kochUnlocked + 1));
+    setStats(emptyStats());
+    setItemStats({});
+    setCurrentQuestion(null);
+    setOptions([]);
+    setShowResult(false);
+  };
+
+  const resetKochProgress = () => {
+    setStoredKochUnlocked(KOCH_START_COUNT);
+    setStats(emptyStats());
+    setItemStats({});
+    setCurrentQuestion(null);
+    setOptions([]);
+    setShowResult(false);
+  };
 
   return (
     <Card className='w-full max-w-2xl mx-auto'>
@@ -392,7 +449,7 @@ export default function PracticeQuiz() {
         {/* Difficulty Selection */}
         <div className='space-y-2'>
           <label className='text-sm font-medium'>Difficulty Level</label>
-          <div className='grid grid-cols-2 sm:grid-cols-4 gap-2'>
+          <div className='grid grid-cols-2 sm:grid-cols-5 gap-2'>
             {(Object.keys(DIFFICULTY_CONFIGS) as DifficultyLevel[]).map(
               level => (
                 <Button
@@ -413,10 +470,56 @@ export default function PracticeQuiz() {
             )}
           </div>
           <p className='text-xs text-muted-foreground'>
-            {quizKind === 'word'
-              ? 'Common CW words (CQ, DE, 73, SOS, TEST, NAME, QTH, RST, ...)'
-              : DIFFICULTY_CONFIGS[difficulty].description}
+            {difficultyDescription}
           </p>
+
+          {/* Koch drill set */}
+          {difficulty === 'koch' && quizKind === 'character' && (
+            <div className='space-y-3 rounded-md border p-3'>
+              <div className='flex items-center justify-between gap-2'>
+                <span className='text-sm font-medium'>Koch drill set</span>
+                <span className='text-xs text-muted-foreground'>
+                  {kochCharacters.length} characters unlocked
+                </span>
+              </div>
+              <p className='font-mono text-sm tracking-widest'>
+                {kochCharacters.join(' ')}
+              </p>
+              <p className='text-xs text-muted-foreground'>
+                Score at least {KOCH_MASTERY_PERCENT}% on{
+                  ' ' + KOCH_MASTERY_MIN_ANSWERS
+                }{' '}
+                answers to unlock the next character.
+              </p>
+              {nextKochCharacter ? (
+                <div className='flex flex-wrap items-center gap-2'>
+                  <Button
+                    size='sm'
+                    onClick={addNextKochCharacter}
+                    disabled={!kochMasteryReached}
+                  >
+                    Add next character: {nextKochCharacter}
+                  </Button>
+                  <span className='text-xs text-muted-foreground'>
+                    {kochMasteryReached
+                      ? 'Good score! Ready to add the next character.'
+                      : `This set: ${stats.correct}/${stats.total} correct (${accuracy}%)`}
+                  </span>
+                </div>
+              ) : (
+                <p className='text-xs text-muted-foreground'>
+                  All Koch characters unlocked.
+                </p>
+              )}
+              <Button
+                size='sm'
+                variant='ghost'
+                onClick={resetKochProgress}
+              >
+                Reset Koch progress
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Stats Display */}

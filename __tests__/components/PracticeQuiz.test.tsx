@@ -42,6 +42,7 @@ const mockAudioContext = {
 beforeEach(() => {
   jest.restoreAllMocks();
   jest.clearAllMocks();
+  localStorage.clear();
   const windowWithAudio = window as unknown as {
     AudioContext: unknown;
     webkitAudioContext?: unknown;
@@ -261,5 +262,93 @@ describe('PracticeQuiz', () => {
     fireEvent.click(screen.getByText('Start Quiz'));
     fireEvent.click(screen.getByText('Characters'));
     expect(screen.getByText('Start Quiz')).toBeInTheDocument();
+  });
+
+  it('shows the Koch drill set starting with K and M', () => {
+    render(<PracticeQuiz />);
+    expect(screen.getByText('Koch')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Koch'));
+    expect(screen.getByText(/Koch order: K M \(2 characters unlocked\)/)).toBeInTheDocument();
+    expect(screen.getByText('Koch drill set')).toBeInTheDocument();
+    expect(screen.getByText('2 characters unlocked')).toBeInTheDocument();
+    expect(screen.getByText('K M')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Score at least 80% on 10 answers/),
+    ).toBeInTheDocument();
+
+    const addButton = screen.getByRole('button', {
+      name: 'Add next character: R',
+    });
+    expect(addButton).toBeDisabled();
+    expect(screen.getByText(/This set: 0\/0 correct/)).toBeInTheDocument();
+  });
+
+  it('unlocks the next Koch character only after a good score', () => {
+    const values = [0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9];
+    let index = 0;
+    jest.spyOn(Math, 'random').mockImplementation(
+      () => values[index++ % values.length],
+    );
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Koch'));
+    fireEvent.click(screen.getByText('Start Quiz'));
+
+    for (let i = 0; i < 10; i++) {
+      if (i > 0) {
+        index = 0;
+        fireEvent.click(screen.getByText('Next Question'));
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'K' }));
+    }
+
+    const addButton = screen.getByRole('button', {
+      name: 'Add next character: R',
+    });
+    expect(addButton).toBeEnabled();
+    expect(
+      screen.getByText('Good score! Ready to add the next character.'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(addButton);
+    expect(screen.getByText('3 characters unlocked')).toBeInTheDocument();
+    expect(screen.getByText('K M R')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Add next character: S' }),
+    ).toBeDisabled();
+
+    fireEvent.click(screen.getByText('Reset Koch progress'));
+    expect(screen.getByText('2 characters unlocked')).toBeInTheDocument();
+    expect(screen.getByText('K M')).toBeInTheDocument();
+  });
+
+  it('keeps the add button locked below 80 percent accuracy', () => {
+    const values = [0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9];
+    let index = 0;
+    jest.spyOn(Math, 'random').mockImplementation(
+      () => values[index++ % values.length],
+    );
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Koch'));
+    fireEvent.click(screen.getByText('Start Quiz'));
+
+    // Answer 10 questions, get 2 wrong (8/10 = 80% is the pass line).
+    // Use 3 wrong here: 7/10 is below the pass line.
+    for (let i = 0; i < 10; i++) {
+      if (i > 0) {
+        index = 0;
+        fireEvent.click(screen.getByText('Next Question'));
+      }
+      if (i < 3) {
+        fireEvent.click(screen.getByRole('button', { name: 'M' }));
+      } else {
+        fireEvent.click(screen.getByRole('button', { name: 'K' }));
+      }
+    }
+
+    expect(
+      screen.getByRole('button', { name: 'Add next character: R' }),
+    ).toBeDisabled();
+    expect(screen.queryByText(/Good score!/)).not.toBeInTheDocument();
+    expect(screen.getByText(/This set: 7\/10 correct \(70%\)/)).toBeInTheDocument();
   });
 });

@@ -90,8 +90,18 @@ The practice quiz (`components/PracticeQuiz.tsx`) now has a **Listen (head copy)
 
 The tests are in `__tests__/components/PracticeQuiz.test.tsx`.
 
-### 2.2 Koch-style character order and drill sets
-Let users pick a small set of characters and add new ones only after a good score. Use the standard Koch order (K, M, R, S, U, A, P, T, L, O, W, I, N, J, E, F, G, H, Z, D, B, X, C, V, Y, Q, plus numbers and punctuation). Keep the existing difficulty presets as a simple option.
+### 2.2 Koch-style character order and drill sets — Done
+The practice quiz has a **Koch** option next to the existing difficulty presets (`lib/koch.ts`, `components/PracticeQuiz.tsx`):
+
+- **Standard Koch order:** K, M, R, S, U, A, P, T, L, O, W, I, N, J, E, F, G, H, Z, D, B, X, C, V, Y, Q, then numbers 0–9 and punctuation `. , ? / = + -`.
+- **Small starting set:** a new drill set starts with K and M. The current set is shown in order with the unlocked count.
+- **Unlock rule:** the **Add next character** button stays locked until the user answers at least 10 questions on the current set with at least 80% accuracy. When unlocked, the button names the next character (for example **Add next character: R**). Adding a character starts a fresh score for the new set.
+- **Reset:** **Reset Koch progress** returns to K and M.
+- **Saved progress:** the unlocked character count is saved on this device (`morse-koch-unlocked`).
+- The existing Beginner, Intermediate, Advanced, and Expert presets remain available as simple options.
+- In Koch character mode the answer options come from the unlocked set (up to 4 options).
+
+The helpers are tested in `__tests__/lib/koch.test.ts` and the quiz flow in `__tests__/components/PracticeQuiz.test.tsx`.
 
 ### 2.3 Realistic noise and fading
 Operators copy through QRM, QRN, and QSB. Add optional background audio:
@@ -251,7 +261,7 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | --- | --- | --- |
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
 | 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (forgiving decoder input remains) |
-| 3. Practice | Listening mode (done), Koch order, noise/fading, QSO simulator, keyboard keyer | Partly done |
+| 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator, keyboard keyer | Partly done |
 | 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Mostly done (settings persistence and preset import/export remain) |
 
 Start with the forgiving decoder input work in Phase 2, then the remaining practice features in Phase 3.

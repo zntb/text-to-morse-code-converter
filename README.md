@@ -85,6 +85,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 ### 📚 Learning & Practice
 
 - **Practice Quiz Mode**: Quiz system to test users on Morse code characters or CW words with progressive difficulty. Includes **Listen (head copy)** mode where the pattern stays hidden until you answer, with **Play Again** and **Slow Repeat** buttons and a weakest-items accuracy list.
+- **Koch Drill Sets**: Learn characters in the standard Koch order. Start with K and M and unlock the next character after a good score (at least 10 answers and 80% accuracy). Progress is saved on this device.
 - **Character Reference Table**: Expandable Morse code cheat sheet with searchable alphabet/number table
 - **Audio Playback on Hover/Tap**: Hear each character's Morse code in the reference table
 - **Preset Messages**: Quick-access buttons for common amateur radio messages:
