@@ -111,24 +111,33 @@ Operators copy through QRM, QRN, and QSB. Add optional background audio:
 - A second station sending at the same time for pileup practice.
 - Different tone pitches for the wanted and interfering signals.
 
-### 2.4 On-air QSO simulator
-Add a guided practice session that plays a short exchange:
+### 2.4 On-air QSO simulator — Done
+Practice mode now has an **On-Air QSO Simulator** tab (`components/QsoSimulator.tsx`) next to the practice quiz:
 
-1. CQ call with a random callsign.
-2. The user answers; the app plays the reply with signal report.
-3. Name, QTH, rig exchange.
-4. Sign-off with 73 and SK.
+1. **CQ call:** the app plays a CQ call with a random callsign (for example `CQ CQ DE K1ABC K1ABC K`). The user replies with the station callsign, their own callsign, and `K`.
+2. **Report and station details:** the app plays the reply with a random RST report (599, 579, 589, 569, or 559) and random name, QTH, and rig. The user sends their own RST report, name, QTH, and rig.
+3. **Sign-off:** the app plays `TU 73 QSL ... <SK>`. The user sends 73, their callsign, and `<SK>`.
 
-Use random callsigns, reports, and names. Give hints when the user misses a part. This teaches the real structure of a CW contact, not only single characters.
+- **Hints when a part is missed:** the reply is checked part by part (station callsign, your callsign, RST report, name, QTH, rig, K, 73, SK). Each missing part gets a specific hint so the user can fix it.
+- **Show Hint:** shows an example reply built from the random station and the user's station profile.
+- **Station profile:** the user's callsign, name, QTH, and rig come from the saved station profile. Empty fields use clear fallback words: `N0CALL`, `NAME`, `QTH`, and `RIG`.
+- **Audio:** each station message plays automatically at 15 WPM, with **Play Again** and **Slow Repeat** (9 WPM) buttons. Messages include prosigns such as `<SK>`.
+- **Completion:** after the sign-off, the simulator shows a short summary and a **Start a new QSO** button for a new random contact.
 
-### 2.5 Paddle (iambic keyer) and straight-key practice
-Use the keyboard as a keyer:
+The data, messages, and answer checks are in `lib/qso-simulator.ts`, with tests in `__tests__/lib/qso-simulator.test.ts` and `__tests__/components/QsoSimulator.test.tsx`.
 
-- Two keys (for example `Z` and `X`, or the arrow keys) act as dit and dah paddles.
-- Spacebar acts as a straight key.
-- Measure element timing and gap accuracy, and score the sending.
-- Show the decoded characters and highlight timing errors.
-- Include an iambic mode A/B option and a dit/dah memory toggle.
+### 2.5 Paddle (iambic keyer) and straight-key practice — Done
+Practice mode now has a **Keyer Practice** tab (`components/KeyerPractice.tsx`) next to the quiz and QSO simulator:
+
+- **Paddles:** hold `Z` or `←` for dit and `X` or `→` for dah. Hold both paddles for iambic sending (alternating dits and dahs).
+- **Straight key:** select **Straight key (Space)** and hold the spacebar. A short press is a dit; a longer press is a dah. Pauses separate letters and words.
+- **Timing measure and score:** every element and gap is compared with the ideal timing for the chosen speed (5–30 WPM). The timing score, element accuracy, and gap accuracy show the share of checks within 35% of the ideal duration (plus a 15 ms allowance for browser timer jitter).
+- **Decoded characters:** sent elements decode to characters as letter gaps pass. Characters with a timing error get a red border, an `!` mark, and a screen-reader label that says "timing error". The current character shows its dots and dashes while it builds. A timing error list shows the measured time and the ideal time for the last errors.
+- **Iambic mode A/B:** Mode A stops after the current element when both paddles are released during an element. Mode B sends one extra element (the opposite of the last one) before it stops.
+- **Dit/dah memory:** when memory is on, a quick paddle tap made while the keyer is busy is remembered and sent next. When memory is off, hold the paddle to send it.
+- **Reset:** the Reset button clears the decoded characters, timing score, and error list.
+
+The timing and paddle helpers are in `lib/keyer.ts`, with tests in `__tests__/lib/keyer.test.ts` and `__tests__/components/KeyerPractice.test.tsx`.
 
 ### 2.6 Callsign and contest drills
 Add drill sets for callsigns (common prefixes, DX calls, similar-sounding calls), RST reports, and contest exchanges. Callsign copy is the hardest part of real contacts, so it deserves its own mode.
@@ -250,6 +259,9 @@ Added tests for:
 - Receive speed control, signal quality display, and clear buttons for text inputs (`__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/MorseTextDisplay.test.tsx`, `__tests__/components/StationProfileForm.test.tsx`, `__tests__/components/PresetButtons.test.tsx`).
 - Audio file decoding, speed estimation, format checks, and error messages (`__tests__/lib/audio-file-decoder.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`).
 - Band-plan data, IARU links, transmit timing, and Farnsworth display (`__tests__/lib/band-plan.test.ts`, `__tests__/components/BandPlanCard.test.tsx`).
+- Koch-order helpers and practice quiz progression (`__tests__/lib/koch.test.ts`, `__tests__/components/PracticeQuiz.test.tsx`).
+- QSO simulator data, messages, answer checks, hints, and the full contact flow (`__tests__/lib/qso-simulator.test.ts`, `__tests__/components/QsoSimulator.test.tsx`).
+- Keyer timing classification, gap checks, scoring, iambic mode A/B and memory decisions, straight-key input, and paddle input (`__tests__/lib/keyer.test.ts`, `__tests__/components/KeyerPractice.test.tsx`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 
@@ -261,7 +273,7 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | --- | --- | --- |
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
 | 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (forgiving decoder input remains) |
-| 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator, keyboard keyer | Partly done |
+| 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator (done), keyboard keyer (done) | Mostly done (noise/fading remains) |
 | 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Mostly done (settings persistence and preset import/export remain) |
 
-Start with the forgiving decoder input work in Phase 2, then the remaining practice features in Phase 3.
+Start with the forgiving decoder input work in Phase 2. In Phase 3, only the noise and fading practice work remains.

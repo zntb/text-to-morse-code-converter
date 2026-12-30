@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetContent,
@@ -36,6 +37,8 @@ import MorseOutputDisplay from './MorseOutputDisplay';
 import ControlPanel from './ControlPanel';
 import WaveformCanvas from './WaveformCanvas';
 import PracticeQuiz from './PracticeQuiz';
+import QsoSimulator from './QsoSimulator';
+import KeyerPractice from './KeyerPractice';
 import PlaybackProgress from './PlaybackProgress';
 import CharacterReferenceTable from './CharacterReferenceTable';
 import QCodeTable from './QCodeTable';
@@ -170,6 +173,9 @@ export default function Converter() {
   const [conversionMode, setConversionMode] = useState<
     'text-to-morse' | 'morse-to-text' | 'practice'
   >('text-to-morse');
+  const [practiceView, setPracticeView] = useState<
+    'quiz' | 'qso' | 'keyer'
+  >('quiz');
   const [audioInputMode, setAudioInputMode] =
     useState<AudioInputMode>('microphone');
   const [isListening, setIsListening] = useState(false);
@@ -1723,8 +1729,37 @@ export default function Converter() {
           />
           <QCodeTable startExpanded={false} />
           {conversionMode === 'practice' ? (
-            <div className='animate-fade-in-up'>
-              <PracticeQuiz />
+            <div className='animate-fade-in-up space-y-4'>
+              <div className='flex justify-center gap-2'>
+                <Button
+                  variant={practiceView === 'quiz' ? 'default' : 'outline'}
+                  size='sm'
+                  onClick={() => setPracticeView('quiz')}
+                >
+                  Practice Quiz
+                </Button>
+                <Button
+                  variant={practiceView === 'qso' ? 'default' : 'outline'}
+                  size='sm'
+                  onClick={() => setPracticeView('qso')}
+                >
+                  On-Air QSO Simulator
+                </Button>
+                <Button
+                  variant={practiceView === 'keyer' ? 'default' : 'outline'}
+                  size='sm'
+                  onClick={() => setPracticeView('keyer')}
+                >
+                  Keyer Practice
+                </Button>
+              </div>
+              {practiceView === 'quiz' ? (
+                <PracticeQuiz />
+              ) : practiceView === 'qso' ? (
+                <QsoSimulator profile={profile} />
+              ) : (
+                <KeyerPractice />
+              )}
             </div>
           ) : conversionMode === 'text-to-morse' ? (
             <>

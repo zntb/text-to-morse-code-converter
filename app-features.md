@@ -164,6 +164,28 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Existing difficulty presets remain available
 - Helpers in `lib/koch.ts`; tests in `__tests__/lib/koch.test.ts` and `__tests__/components/PracticeQuiz.test.tsx`
 
+### On-Air QSO Simulator
+- New **On-Air QSO Simulator** tab in Practice mode (`components/QsoSimulator.tsx`)
+- Guided contact: random CQ call, reply with random RST report and station details, then sign-off with 73 and `<SK>`
+- User replies with typed CW text; each answer is checked part by part
+- Specific hints show the missing part (callsign, report, name, QTH, rig, K, 73, SK)
+- **Show Hint** shows an example reply from the station and the saved station profile
+- Station audio plays at 15 WPM with **Play Again** and **Slow Repeat** (9 WPM)
+- **Start a new QSO** generates a new random contact
+- Helpers in `lib/qso-simulator.ts`; tests in `__tests__/lib/qso-simulator.test.ts` and `__tests__/components/QsoSimulator.test.tsx`
+
+### Paddle and Straight-Key Practice
+- New **Keyer Practice** tab in Practice mode (`components/KeyerPractice.tsx`)
+- **Paddles:** `Z` or `←` sends a dit; `X` or `→` sends a dah; both paddles together send iambic alternation
+- **Straight key:** Spacebar acts as a straight key; short press = dit, long press = dah
+- Speed slider from 5 to 30 WPM
+- Measures element and gap durations and shows a timing score, element accuracy, and gap accuracy
+- Decodes characters from the sent elements; characters with a timing error have a red border, an `!` mark, and a "timing error" label; a list shows the measured and ideal times
+- **Iambic Mode A/B** buttons: Mode A stops after the current element when both paddles are released; Mode B sends one extra element
+- **Dit/dah memory** checkbox: remembers a quick tap made while the keyer is busy
+- **Reset** clears the decoded text, timing score, and error list
+- Helpers in `lib/keyer.ts`; tests in `__tests__/lib/keyer.test.ts` and `__tests__/components/KeyerPractice.test.tsx`
+
 ### Clear Buttons on Input Fields
 - Clear button on the text-to-morse textarea, the Morse-to-text textarea, and each station profile field
 - Clear buttons on custom preset name and message inputs
