@@ -40,6 +40,7 @@ const mockAudioContext = {
 };
 
 beforeEach(() => {
+  jest.restoreAllMocks();
   jest.clearAllMocks();
   const windowWithAudio = window as unknown as {
     AudioContext: unknown;
@@ -152,5 +153,113 @@ describe('PracticeQuiz', () => {
       btn => btn.textContent && btn.textContent.length === 1 && btn.textContent === btn.textContent.toUpperCase(),
     );
     expect(optionButtons.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('shows practice mode and practice item controls', () => {
+    render(<PracticeQuiz />);
+    expect(screen.getByText('Practice Mode')).toBeInTheDocument();
+    expect(screen.getByText('Read Morse')).toBeInTheDocument();
+    expect(screen.getByText('Listen (head copy)')).toBeInTheDocument();
+    expect(screen.getByText('Practice Items')).toBeInTheDocument();
+    expect(screen.getByText('Characters')).toBeInTheDocument();
+    expect(screen.getByText('Words')).toBeInTheDocument();
+  });
+
+  it('hides the Morse pattern in listening mode until the answer is given', () => {
+    const values = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+    let index = 0;
+    jest.spyOn(Math, 'random').mockImplementation(
+      () => values[index++ % values.length],
+    );
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Listen (head copy)'));
+    expect(
+      screen.getByText(/The Morse pattern is shown only after you answer/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Start Quiz'));
+    expect(
+      screen.getByText(/Listen, then choose the character you hear/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/The Morse pattern is hidden until you answer/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Morse pattern:/)).not.toBeInTheDocument();
+    expect(screen.queryByText('.')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'E' }));
+    expect(screen.getByText(/Morse pattern:/)).toBeInTheDocument();
+    expect(screen.getByText('✓ Correct!')).toBeInTheDocument();
+  });
+
+  it('shows Play Again and Slow Repeat buttons in listening mode', () => {
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Listen (head copy)'));
+    fireEvent.click(screen.getByText('Start Quiz'));
+    expect(screen.getByText('Play Again')).toBeInTheDocument();
+    expect(screen.getByText('Slow Repeat (9 WPM)')).toBeInTheDocument();
+  });
+
+  it('does not show Slow Repeat in read mode', () => {
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Start Quiz'));
+    expect(screen.queryByText(/Slow Repeat/)).not.toBeInTheDocument();
+  });
+
+  it('tracks per-character accuracy and shows the weakest character first', () => {
+    const values = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+    let index = 0;
+    jest.spyOn(Math, 'random').mockImplementation(
+      () => values[index++ % values.length],
+    );
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Start Quiz'));
+
+    // First question is E (first beginner character). Answer it correctly.
+    expect(screen.getByRole('button', { name: 'E' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'E' }));
+    expect(screen.getByText('Weakest characters (lowest accuracy first)')).toBeInTheDocument();
+    expect(screen.getByText('E · 100% (1/1)')).toBeInTheDocument();
+
+    // Next question is also E. Answer it wrong with another letter.
+    index = 0;
+    fireEvent.click(screen.getByText('Next Question'));
+    const otherOption = screen
+      .getAllByRole('button')
+      .find(
+        btn =>
+          btn.textContent &&
+          btn.textContent.length === 1 &&
+          btn.textContent !== 'E' &&
+          btn.textContent === btn.textContent.toUpperCase(),
+      );
+    expect(otherOption).toBeTruthy();
+    if (otherOption) fireEvent.click(otherOption);
+    expect(screen.getByText('E · 50% (1/2)')).toBeInTheDocument();
+  });
+
+  it('supports word practice with its own weakest list', () => {
+    const values = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+    let index = 0;
+    jest.spyOn(Math, 'random').mockImplementation(
+      () => values[index++ % values.length],
+    );
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Words'));
+    expect(
+      screen.getByText(/Common CW words \(CQ, DE, 73, SOS/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Start Quiz'));
+    // First word is CQ.
+    fireEvent.click(screen.getByRole('button', { name: 'CQ' }));
+    expect(screen.getByText('Weakest words (lowest accuracy first)')).toBeInTheDocument();
+    expect(screen.getByText('CQ · 100% (1/1)')).toBeInTheDocument();
+  });
+
+  it('switches back to characters and resets the question', () => {
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Words'));
+    fireEvent.click(screen.getByText('Start Quiz'));
+    fireEvent.click(screen.getByText('Characters'));
+    expect(screen.getByText('Start Quiz')).toBeInTheDocument();
   });
 });

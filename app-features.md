@@ -147,6 +147,14 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Data and timing helper in `lib/band-plan.ts`
 - Tests in `__tests__/lib/band-plan.test.ts` and `__tests__/components/BandPlanCard.test.tsx`
 
+### Listening Practice (Head Copy)
+- Practice quiz has **Read Morse** and **Listen (head copy)** modes (`components/PracticeQuiz.tsx`)
+- In listening mode, the dots and dashes are hidden until the user answers, then the pattern is shown
+- Practice items can be characters (difficulty sets) or common CW words
+- **Play Again** replays the question; **Slow Repeat** plays at about 60% of the selected speed (minimum 5 WPM)
+- Tracks per-character (or per-word) accuracy and shows the weakest items first with accuracy and counts
+- Tests in `__tests__/components/PracticeQuiz.test.tsx`
+
 ### Clear Buttons on Input Fields
 - Clear button on the text-to-morse textarea, the Morse-to-text textarea, and each station profile field
 - Clear buttons on custom preset name and message inputs

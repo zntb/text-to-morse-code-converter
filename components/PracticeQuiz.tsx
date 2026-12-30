@@ -18,6 +18,9 @@ export type DifficultyLevel =
   | 'advanced'
   | 'expert';
 
+export type PracticeMode = 'visual' | 'listening';
+export type QuizKind = 'character' | 'word';
+
 interface DifficultyConfig {
   name: string;
   characters: string[];
@@ -47,8 +50,26 @@ const DIFFICULTY_CONFIGS: Record<DifficultyLevel, DifficultyConfig> = {
   },
 };
 
+/** Common CW words for word practice. */
+export const PRACTICE_WORDS = [
+  'CQ',
+  'DE',
+  '73',
+  '88',
+  'SOS',
+  'TEST',
+  'NAME',
+  'QTH',
+  'RST',
+  'UR',
+  'TU',
+  'OK',
+];
+
+const MAX_WEAKEST_ITEMS = 5;
+
 interface QuizQuestion {
-  character: string;
+  answer: string;
   morse: string;
 }
 
@@ -60,9 +81,24 @@ interface QuizStats {
   bestStreak: number;
 }
 
+interface ItemStat {
+  attempts: number;
+  correct: number;
+}
+
+const emptyStats = (): QuizStats => ({
+  total: 0,
+  correct: 0,
+  incorrect: 0,
+  streak: 0,
+  bestStreak: 0,
+});
+
 export default function PracticeQuiz() {
   // Quiz state
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('beginner');
+  const [practiceMode, setPracticeMode] = useState<PracticeMode>('visual');
+  const [quizKind, setQuizKind] = useState<QuizKind>('character');
   const [currentQuestion, setCurrentQuestion] = useState<QuizQuestion | null>(
     null,
   );
@@ -70,13 +106,8 @@ export default function PracticeQuiz() {
   const [showResult, setShowResult] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [stats, setStats] = useState<QuizStats>({
-    total: 0,
-    correct: 0,
-    incorrect: 0,
-    streak: 0,
-    bestStreak: 0,
-  });
+  const [stats, setStats] = useState<QuizStats>(emptyStats);
+  const [itemStats, setItemStats] = useState<Record<string, ItemStat>>({});
   const [options, setOptions] = useState<string[]>([]);
   const [speed, setSpeed] = useState(15);
   const [volume, setVolume] = useState(20);
@@ -87,7 +118,7 @@ export default function PracticeQuiz() {
 
   // Play a single tone (shared utility)
   const playTone = useCallback(
-    async (type: 'dot' | 'dash'): Promise<void> => {
+    async (type: 'dot' | 'dash', wpm: number): Promise<void> => {
       const context = initAudioContext();
       if (!context) throw new Error('AudioContext not available');
 
@@ -95,99 +126,109 @@ export default function PracticeQuiz() {
         await context.resume();
       }
 
-      await playToneAudio(context, type, { frequency, volume, waveform: 'sine', speed });
+      await playToneAudio(context, type, {
+        frequency,
+        volume,
+        waveform: 'sine',
+        speed: wpm,
+      });
     },
-    [frequency, speed, volume, initAudioContext],
+    [frequency, volume, initAudioContext],
   );
 
   // Play morse code for current question
-  const playMorseCode = useCallback(async () => {
-    if (!currentQuestion || isPlaying) return;
+  const playMorseCode = useCallback(
+    async (wpmOverride?: number) => {
+      if (!currentQuestion || isPlaying) return;
 
-    setIsPlaying(true);
-    const context = initAudioContext();
+      const wpm = wpmOverride ?? speed;
+      setIsPlaying(true);
+      const context = initAudioContext();
 
-    if (!context) {
-      setIsPlaying(false);
-      return;
-    }
-
-    try {
-      await context.resume();
-      const { elementGap, letterGap } = calculateTiming(speed, false);
-
-      const morse = currentQuestion.morse;
-
-      for (let i = 0; i < morse.length; i++) {
-        const char = morse[i];
-
-        switch (char) {
-          case '.':
-            await playTone('dot');
-            break;
-          case '-':
-            await playTone('dash');
-            break;
-        }
-
-        // Add element gap between dots/dashes
-        const nextChar = morse[i + 1];
-        if ((char === '.' || char === '-') && nextChar && nextChar !== ' ') {
-          await sleep(elementGap * 1000);
-        }
+      if (!context) {
+        setIsPlaying(false);
+        return;
       }
 
-      // Add letter gap after the character
-      await sleep(letterGap * 1000);
-    } catch (error) {
-      console.error('Error playing morse code:', error);
-    } finally {
-      setIsPlaying(false);
-    }
-  }, [currentQuestion, isPlaying, speed, playTone, initAudioContext]);
+      try {
+        await context.resume();
+        const { elementGap, letterGap } = calculateTiming(wpm, false);
+        const letters = currentQuestion.morse.split(' ');
+
+        for (let l = 0; l < letters.length; l++) {
+          if (l > 0) await sleep(letterGap * 1000);
+          const code = letters[l];
+
+          for (let i = 0; i < code.length; i++) {
+            const char = code[i];
+            if (char === '.') {
+              await playTone('dot', wpm);
+            } else if (char === '-') {
+              await playTone('dash', wpm);
+            }
+
+            if (i < code.length - 1) {
+              await sleep(elementGap * 1000);
+            }
+          }
+        }
+
+        // Add letter gap after the character or word
+        await sleep(letterGap * 1000);
+      } catch (error) {
+        console.error('Error playing morse code:', error);
+      } finally {
+        setIsPlaying(false);
+      }
+    },
+    [currentQuestion, isPlaying, speed, playTone, initAudioContext],
+  );
 
   // Generate a new question
   const generateQuestion = useCallback(() => {
     const config = DIFFICULTY_CONFIGS[difficulty];
-    const randomIndex = Math.floor(Math.random() * config.characters.length);
-    const character = config.characters[randomIndex];
-    const morse = MORSE_CODE_MAP[character] || '?';
+    const isWord = quizKind === 'word';
+    const pool = isWord ? PRACTICE_WORDS : config.characters;
+    const answer = pool[Math.floor(Math.random() * pool.length)];
+    const morse = isWord
+      ? answer
+          .split('')
+          .map(char => MORSE_CODE_MAP[char] || '?')
+          .join(' ')
+      : MORSE_CODE_MAP[answer] || '?';
 
-    setCurrentQuestion({ character, morse });
+    setCurrentQuestion({ answer, morse });
     setSelectedAnswer(null);
     setShowResult(false);
     setIsCorrect(null);
 
     // Generate multiple choice options
-    const allChars = config.characters;
     const optionsSet = new Set<string>();
-    optionsSet.add(character);
+    optionsSet.add(answer);
 
-    // Add more wrong options based on difficulty
-    const numOptions =
-      difficulty === 'beginner' ? 4 : difficulty === 'intermediate' ? 5 : 6;
+    const numOptions = isWord
+      ? 4
+      : difficulty === 'beginner'
+      ? 4
+      : difficulty === 'intermediate'
+      ? 5
+      : 6;
 
-    while (optionsSet.size < numOptions && optionsSet.size < allChars.length) {
-      const randomChar = allChars[Math.floor(Math.random() * allChars.length)];
-      optionsSet.add(randomChar);
+    while (optionsSet.size < numOptions && optionsSet.size < pool.length) {
+      const randomItem = pool[Math.floor(Math.random() * pool.length)];
+      optionsSet.add(randomItem);
     }
 
-    // Shuffle options
     const shuffledOptions = Array.from(optionsSet).sort(
       () => Math.random() - 0.5,
     );
     setOptions(shuffledOptions);
-  }, [difficulty]);
+  }, [difficulty, quizKind]);
 
   // Start a new quiz
   const startQuiz = useCallback(() => {
-    setStats({
-      total: 0,
-      correct: 0,
-      incorrect: 0,
-      streak: 0,
-      bestStreak: 0,
-    });
+    setStats(emptyStats());
+    setItemStats({});
     generateQuestion();
   }, [generateQuestion]);
 
@@ -199,7 +240,7 @@ export default function PracticeQuiz() {
       setSelectedAnswer(answer);
       setShowResult(true);
 
-      const correct = answer === currentQuestion.character;
+      const correct = answer === currentQuestion.answer;
       setIsCorrect(correct);
 
       setStats(prev => ({
@@ -211,6 +252,18 @@ export default function PracticeQuiz() {
           ? Math.max(prev.bestStreak, prev.streak + 1)
           : prev.bestStreak,
       }));
+
+      const item = currentQuestion.answer;
+      setItemStats(prev => {
+        const current = prev[item] ?? { attempts: 0, correct: 0 };
+        return {
+          ...prev,
+          [item]: {
+            attempts: current.attempts + 1,
+            correct: current.correct + (correct ? 1 : 0),
+          },
+        };
+      });
     },
     [currentQuestion, showResult],
   );
@@ -235,7 +288,28 @@ export default function PracticeQuiz() {
   const accuracy =
     stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
 
+  // Tracked accuracy per character or word, weakest first
+  const weakestItems = Object.entries(itemStats)
+    .map(([item, value]) => ({
+      item,
+      attempts: value.attempts,
+      correct: value.correct,
+      accuracy:
+        value.attempts > 0
+          ? Math.round((value.correct / value.attempts) * 100)
+          : 0,
+    }))
+    .sort(
+      (a, b) =>
+        a.accuracy - b.accuracy ||
+        b.attempts - a.attempts ||
+        a.item.localeCompare(b.item),
+    )
+    .slice(0, MAX_WEAKEST_ITEMS);
 
+  const slowWpm = Math.max(5, Math.round(speed * 0.6));
+  const isListening = practiceMode === 'listening';
+  const showPattern = !isListening || showResult;
 
   return (
     <Card className='w-full max-w-2xl mx-auto'>
@@ -246,6 +320,75 @@ export default function PracticeQuiz() {
         </CardTitle>
       </CardHeader>
       <CardContent className='space-y-6'>
+        {/* Practice Mode Selection */}
+        <div className='space-y-2'>
+          <label className='text-sm font-medium'>Practice Mode</label>
+          <div className='grid grid-cols-2 gap-2'>
+            <Button
+              variant={practiceMode === 'visual' ? 'default' : 'outline'}
+              size='sm'
+              onClick={() => setPracticeMode('visual')}
+              className='text-xs'
+            >
+              Read Morse
+            </Button>
+            <Button
+              variant={practiceMode === 'listening' ? 'default' : 'outline'}
+              size='sm'
+              onClick={() => setPracticeMode('listening')}
+              className='text-xs'
+            >
+              Listen (head copy)
+            </Button>
+          </div>
+          {isListening && (
+            <p className='text-xs text-muted-foreground'>
+              Listen and choose the answer. The Morse pattern is shown only
+              after you answer. Use Play Again or Slow Repeat (about {slowWpm}{' '}
+              WPM).
+            </p>
+          )}
+        </div>
+
+        {/* Practice Items Selection */}
+        <div className='space-y-2'>
+          <label className='text-sm font-medium'>Practice Items</label>
+          <div className='grid grid-cols-2 gap-2'>
+            <Button
+              variant={quizKind === 'character' ? 'default' : 'outline'}
+              size='sm'
+              onClick={() => {
+                if (quizKind === 'character') return;
+                setQuizKind('character');
+                setStats(emptyStats());
+                setItemStats({});
+                setCurrentQuestion(null);
+                setOptions([]);
+                setShowResult(false);
+              }}
+              className='text-xs'
+            >
+              Characters
+            </Button>
+            <Button
+              variant={quizKind === 'word' ? 'default' : 'outline'}
+              size='sm'
+              onClick={() => {
+                if (quizKind === 'word') return;
+                setQuizKind('word');
+                setStats(emptyStats());
+                setItemStats({});
+                setCurrentQuestion(null);
+                setOptions([]);
+                setShowResult(false);
+              }}
+              className='text-xs'
+            >
+              Words
+            </Button>
+          </div>
+        </div>
+
         {/* Difficulty Selection */}
         <div className='space-y-2'>
           <label className='text-sm font-medium'>Difficulty Level</label>
@@ -259,13 +402,8 @@ export default function PracticeQuiz() {
                   onClick={() => {
                     setDifficulty(level);
                     // Reset stats when difficulty changes
-                    setStats({
-                      total: 0,
-                      correct: 0,
-                      incorrect: 0,
-                      streak: 0,
-                      bestStreak: 0,
-                    });
+                    setStats(emptyStats());
+                    setItemStats({});
                   }}
                   className='text-xs'
                 >
@@ -275,7 +413,9 @@ export default function PracticeQuiz() {
             )}
           </div>
           <p className='text-xs text-muted-foreground'>
-            {DIFFICULTY_CONFIGS[difficulty].description}
+            {quizKind === 'word'
+              ? 'Common CW words (CQ, DE, 73, SOS, TEST, NAME, QTH, RST, ...)'
+              : DIFFICULTY_CONFIGS[difficulty].description}
           </p>
         </div>
 
@@ -319,28 +459,73 @@ export default function PracticeQuiz() {
           </div>
         </div>
 
+        {/* Weakest items */}
+        {weakestItems.length > 0 && (
+          <div className='space-y-2'>
+            <h3 className='text-sm font-medium'>
+              Weakest {quizKind === 'word' ? 'words' : 'characters'} (lowest
+              accuracy first)
+            </h3>
+            <div className='flex flex-wrap gap-2'>
+              {weakestItems.map(item => (
+                <span
+                  key={item.item}
+                  className='rounded-md border px-2 py-1 text-xs font-mono'
+                >
+                  {`${item.item} · ${item.accuracy}% (${item.correct}/${item.attempts})`}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Quiz Area */}
         <div className='space-y-4'>
           {currentQuestion ? (
             <>
               {/* Morse Code Display */}
               <div className='text-center space-y-4'>
-                <div className='text-4xl font-mono tracking-widest py-4 px-6 bg-muted rounded-lg'>
-                  {currentQuestion.morse}
-                </div>
+                {showPattern ? (
+                  <div className='text-4xl font-mono tracking-widest py-4 px-6 bg-muted rounded-lg'>
+                    {currentQuestion.morse}
+                  </div>
+                ) : (
+                  <div className='py-4 px-6 bg-muted rounded-lg'>
+                    <p className='text-sm font-medium'>
+                      Listen, then choose the{' '}
+                      {quizKind === 'word' ? 'word' : 'character'} you hear.
+                    </p>
+                    <p className='mt-1 text-xs text-muted-foreground'>
+                      The Morse pattern is hidden until you answer.
+                    </p>
+                  </div>
+                )}
 
-                {/* Play Button */}
-                <Button
-                  onClick={playMorseCode}
-                  disabled={isPlaying}
-                  variant='outline'
-                  className='gap-2'
-                >
-                  <Volume2
-                    className={`h-4 w-4 ${isPlaying ? 'animate-pulse' : ''}`}
-                  />
-                  {isPlaying ? 'Playing...' : 'Play Again'}
-                </Button>
+                {/* Play Buttons */}
+                <div className='flex flex-wrap items-center justify-center gap-2'>
+                  <Button
+                    onClick={() => playMorseCode()}
+                    disabled={isPlaying}
+                    variant='outline'
+                    className='gap-2'
+                  >
+                    <Volume2
+                      className={`h-4 w-4 ${isPlaying ? 'animate-pulse' : ''}`}
+                    />
+                    {isPlaying ? 'Playing...' : 'Play Again'}
+                  </Button>
+                  {isListening && (
+                    <Button
+                      onClick={() => playMorseCode(slowWpm)}
+                      disabled={isPlaying}
+                      variant='outline'
+                      className='gap-2'
+                    >
+                      <Volume2 className='h-4 w-4' />
+                      Slow Repeat ({slowWpm} WPM)
+                    </Button>
+                  )}
+                </div>
               </div>
 
               {/* Answer Options */}
@@ -352,7 +537,7 @@ export default function PracticeQuiz() {
                     disabled={showResult}
                     variant={
                       showResult
-                        ? option === currentQuestion.character
+                        ? option === currentQuestion.answer
                           ? 'default'
                           : option === selectedAnswer
                           ? 'destructive'
@@ -376,8 +561,13 @@ export default function PracticeQuiz() {
                   >
                     {isCorrect
                       ? '✓ Correct!'
-                      : `✗ Wrong! The answer was "${currentQuestion.character}"`}
+                      : `✗ Wrong! The answer was "${currentQuestion.answer}"`}
                   </div>
+                  {isListening && (
+                    <p className='text-xs text-muted-foreground'>
+                      Morse pattern: {currentQuestion.morse}
+                    </p>
+                  )}
                   <Button onClick={handleNextQuestion} className='gap-2'>
                     Next Question
                     <RotateCcw className='h-4 w-4' />

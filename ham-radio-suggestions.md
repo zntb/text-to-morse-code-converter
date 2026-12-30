@@ -79,13 +79,16 @@ The data and timing helper are in `lib/band-plan.ts`, with tests in `__tests__/l
 
 ## 2. CW Learning and On-Air Practice
 
-### 2.1 Listening practice (head copy)
-The current quiz shows the Morse code as dots and dashes on screen (`PracticeQuiz.tsx`). Radio operators must copy by ear. Add a **Listening Mode**:
+### 2.1 Listening practice (head copy) — Done
+The practice quiz (`components/PracticeQuiz.tsx`) now has a **Listen (head copy)** mode:
 
-- Play the character or word **without** showing dots and dashes.
-- Reveal the pattern only after the answer.
-- "Play again" and slow-repeat buttons.
-- Track per-character accuracy and show the weakest characters first.
+- **Hidden pattern:** in listening mode the dots and dashes are hidden until the user answers. The pattern is shown after the answer with the result.
+- **Characters or words:** a **Practice Items** switch selects **Characters** (the difficulty sets) or **Words** (common CW words such as CQ, DE, 73, SOS, TEST, NAME, QTH, and RST).
+- **Playback:** the question plays automatically. **Play Again** replays at the selected speed, and **Slow Repeat** plays at about 60% of the selected speed (minimum 5 WPM) with the word shown on the button.
+- **Tracked accuracy:** each answer updates accuracy for that character or word. The **Weakest characters** (or **Weakest words**) list is sorted lowest accuracy first, then by most attempts, and shows accuracy and correct/attempt counts.
+- The **Read Morse** mode keeps the original visual quiz behavior.
+
+The tests are in `__tests__/components/PracticeQuiz.test.tsx`.
 
 ### 2.2 Koch-style character order and drill sets
 Let users pick a small set of characters and add new ones only after a good score. Use the standard Koch order (K, M, R, S, U, A, P, T, L, O, W, I, N, J, E, F, G, H, Z, D, B, X, C, V, Y, Q, plus numbers and punctuation). Keep the existing difficulty presets as a simple option.
@@ -248,7 +251,7 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | --- | --- | --- |
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
 | 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (forgiving decoder input remains) |
-| 3. Practice | Listening mode, Koch order, noise/fading, QSO simulator, keyboard keyer | Open |
+| 3. Practice | Listening mode (done), Koch order, noise/fading, QSO simulator, keyboard keyer | Partly done |
 | 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Mostly done (settings persistence and preset import/export remain) |
 
-Start with the forgiving decoder input work in Phase 2, then the listening practice in Phase 3.
+Start with the forgiving decoder input work in Phase 2, then the remaining practice features in Phase 3.
