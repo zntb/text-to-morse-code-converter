@@ -1,6 +1,7 @@
 'use client';
 
 import { Textarea } from '@/components/ui/textarea';
+import { X } from 'lucide-react';
 import React, { memo, useLayoutEffect } from 'react';
 
 interface MorseTextDisplayProps {
@@ -85,13 +86,26 @@ const MorseTextDisplay = memo(function MorseTextDisplay({
       </div>
 
       {/* Input Textarea */}
-      <Textarea
-        id='input-text'
-        placeholder='Type your message here to convert to Morse code...'
-        value={inputText}
-        onChange={e => setInputText(e.target.value)}
-        className='min-h-[100px] resize-y font-mono text-base'
-      />
+      <div className='relative'>
+        <Textarea
+          id='input-text'
+          placeholder='Type your message here to convert to Morse code...'
+          value={inputText}
+          onChange={e => setInputText(e.target.value)}
+          className='min-h-[100px] resize-y pr-10 font-mono text-base'
+        />
+        {inputText.length > 0 && (
+          <button
+            type='button'
+            aria-label='Clear input text'
+            title='Clear text'
+            onClick={() => setInputText('')}
+            className='absolute right-2 top-2 rounded-sm p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+          >
+            <X className='h-4 w-4' />
+          </button>
+        )}
+      </div>
 
       {/* Character count */}
       <div className='flex justify-between text-xs text-muted-foreground'>

@@ -4,7 +4,12 @@ import React from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AudioInputModeToggle, AudioInputMode } from './conversion-mode-toggle';
-import { Volume2, Mic, MicOff } from 'lucide-react';
+import { Volume2, Mic, MicOff, X } from 'lucide-react';
+import {
+  DECODER_CONFIG,
+  getSignalQuality,
+  getSignalQualityLabel,
+} from '@/lib/morse-decoder';
 
 interface MorseToTextConverterProps {
   audioInputMode: AudioInputMode;
@@ -26,6 +31,14 @@ interface MorseToTextConverterProps {
   testMicError: string | null;
   /** Error message when microphone recognition cannot start. */
   micError?: string | null;
+  /** Receive speed used by the decoder timing thresholds. */
+  receiveWpm?: number;
+  /** Called when the receive speed changes. */
+  onReceiveWpmChange?: (wpm: number) => void;
+  /** Current signal quality from 0 to 100. */
+  signalConfidence?: number;
+  /** Tone frequency in Hz used by the decoder band-pass filter. */
+  decodeFrequency?: number;
 }
 
 export default function MorseToTextConverter({
@@ -47,7 +60,19 @@ export default function MorseToTextConverter({
   audioLevel,
   testMicError,
   micError = null,
+  receiveWpm = DECODER_CONFIG.DEFAULT_WPM,
+  onReceiveWpmChange,
+  signalConfidence = 0,
+  decodeFrequency = 600,
 }: MorseToTextConverterProps) {
+  const confidence = Math.min(100, Math.max(0, signalConfidence));
+  const quality = getSignalQuality(confidence);
+  const confidenceBarClass =
+    quality === 'good'
+      ? 'bg-green-500'
+      : quality === 'fair'
+      ? 'bg-yellow-500'
+      : 'bg-destructive';
   return (
     <>
       {/* Audio Input Mode Toggle */}
@@ -69,6 +94,39 @@ export default function MorseToTextConverter({
             {/* Microphone Input Section */}
             {audioInputMode === 'microphone' && (
               <div className='flex flex-col items-center gap-4 py-4'>
+                {/* Receive speed and tone filter */}
+                <div className='w-full max-w-xs space-y-2'>
+                  <div className='flex items-center justify-between gap-2'>
+                    <label
+                      htmlFor='receive-wpm'
+                      className='text-sm font-medium'
+                    >
+                      Receive speed
+                    </label>
+                    <span className='rounded-md bg-primary/10 px-2 py-0.5 text-xs font-mono text-primary'>
+                      {receiveWpm} WPM
+                    </span>
+                  </div>
+                  {onReceiveWpmChange && (
+                    <input
+                      id='receive-wpm'
+                      type='range'
+                      min={DECODER_CONFIG.MIN_WPM}
+                      max={DECODER_CONFIG.MAX_WPM}
+                      step={1}
+                      value={receiveWpm}
+                      onChange={e =>
+                        onReceiveWpmChange(Number(e.target.value))
+                      }
+                      className='w-full'
+                    />
+                  )}
+                  <p className='text-xs text-muted-foreground'>
+                    Listening for a {decodeFrequency} Hz tone. Match the tone
+                    and speed of the sending station.
+                  </p>
+                </div>
+
                 {/* Device Selection */}
                 <div className='w-full max-w-xs'>
                   <label className='text-sm font-medium mb-2 block'>
@@ -139,6 +197,24 @@ export default function MorseToTextConverter({
                     ? 'Listening for Morse code... Speak or play Morse audio'
                     : 'Select a microphone and click start to begin'}
                 </p>
+
+                {/* Signal quality display */}
+                {isListening && (
+                  <div className='w-full max-w-xs space-y-1'>
+                    <div className='flex items-center justify-between text-xs text-muted-foreground'>
+                      <span>Signal quality</span>
+                      <span className='font-medium'>
+                        {getSignalQualityLabel(confidence)}
+                      </span>
+                    </div>
+                    <div className='h-2 w-full overflow-hidden rounded-full bg-secondary'>
+                      <div
+                        className={`h-full transition-all duration-150 ${confidenceBarClass}`}
+                        style={{ width: `${confidence}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
                 {!isListening && (
                   <p className='text-xs text-muted-foreground text-center'>
                     Your browser asks for microphone permission only when you
@@ -276,12 +352,25 @@ export default function MorseToTextConverter({
             </div>
           </CardHeader>
           <CardContent className='space-y-4'>
-            <textarea
-              value={morseInput}
-              onChange={e => setMorseInput(e.target.value)}
-              placeholder='Enter Morse code here (e.g., ... --- ... for SOS)'
-              className='min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
-            />
+            <div className='relative'>
+              <textarea
+                value={morseInput}
+                onChange={e => setMorseInput(e.target.value)}
+                placeholder='Enter Morse code here (e.g., ... --- ... for SOS)'
+                className='min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 pr-10 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
+              />
+              {morseInput.length > 0 && (
+                <button
+                  type='button'
+                  aria-label='Clear Morse input'
+                  title='Clear Morse input'
+                  onClick={() => setMorseInput('')}
+                  className='absolute right-2 top-2 rounded-sm p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+                >
+                  <X className='h-4 w-4' />
+                </button>
+              )}
+            </div>
             <p className='text-xs text-muted-foreground'>
               Use dots (.) and dashes (-) separated by spaces. Use / for word
               gaps.

@@ -59,4 +59,18 @@ describe('StationProfileForm', () => {
     });
     expect(onChange).toHaveBeenCalledWith('callsign', 'K1ABC');
   });
+
+  it('clears a filled field with its clear button', () => {
+    render(
+      <StationProfileForm
+        profile={{ ...DEFAULT_STATION_PROFILE, callsign: 'K1ABC', name: 'Sam' }}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.queryByLabelText('Clear QTH (location)')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Clear Callsign'));
+    expect(onChange).toHaveBeenCalledWith('callsign', '');
+    fireEvent.click(screen.getByLabelText('Clear Name'));
+    expect(onChange).toHaveBeenCalledWith('name', '');
+  });
 });

@@ -27,7 +27,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 
 - **Bidirectional Conversion**: Convert text to Morse code AND Morse code to text. Decoded Morse uses Latin letters, digits, and punctuation first.
 - **Audio Playback**: High-quality audio generation with Web Audio API
-- **Real-time Audio Recognition**: Convert Morse code from microphone input to text
+- **Real-time Audio Recognition**: Convert Morse code from microphone input to text. Choose the receive speed (5–40 WPM), filter around the selected tone, and watch the signal quality meter.
 - **Multi-Language Support**: Supports Latin, Greek, Cyrillic, Japanese (Katakana/Wabun), and Arabic scripts
 - **Real-time Visualization**: Live audio waveform display during playback
 
@@ -65,7 +65,9 @@ A modern, feature-rich web application for converting text to Morse code with re
 
 - **Prosigns**: Type prosign tags such as `<AR>`, `<AS>`, `<BT>`, `<KN>`, `<SK>`, `<HH>`, `<VE>`, and `<SOS>`. Each plays as one character with no inner letter gap.
 - **Station Profile**: Save your callsign, name, QTH, rig, antenna, and power. QSO presets fill in `{CALL}`, `{NAME}`, `{QTH}`, `{RIG}`, `{ANT}`, and `{PWR}` from the profile.
-- **Saved Settings**: Speed, tone frequency, and volume are saved on this device and restored on reload.
+- **Saved Settings**: Speed, tone frequency, volume, and receive speed are saved on this device and restored on reload.
+- **CW Decoder**: Receive speed 5–40 WPM, band-pass filter around the selected tone, adaptive noise floor, and a signal quality meter.
+- **Clear Input Buttons**: Text inputs, station profile fields, and custom preset fields have a clear button.
 - **QSO Presets**: CQ, CQ TEST, QRZ?, RST 599, QSO, NAME/QTH, RIG/ANT/PWR, TU 73, QSL 73, SOS, MAYDAY, 73, 88, and custom presets. Rename, delete, and reorder custom presets. Duplicate names are not allowed.
 - **Q-Code & CW Abbreviation Table**: Searchable table of common Q-codes, abbreviations, and prosigns. Click an entry to hear its Morse code.
 - **Hearing Safety**: Output volume is capped, playback has a soft start, and settings show a hearing safety note.

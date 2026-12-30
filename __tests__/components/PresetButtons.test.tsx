@@ -248,6 +248,39 @@ describe('PresetButtons', () => {
     expect(onApplyPreset).toHaveBeenCalledWith('CUSTOM TEXT');
   });
 
+  it('clears the new preset name and message fields', () => {
+    const onNewPresetNameChange = jest.fn();
+    const onNewPresetTextChange = jest.fn();
+    render(
+      <PresetButtons
+        {...defaultProps}
+        showPresetInput={true}
+        newPresetName="Test"
+        newPresetText="HELLO"
+        onNewPresetNameChange={onNewPresetNameChange}
+        onNewPresetTextChange={onNewPresetTextChange}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('Clear new preset name'));
+    expect(onNewPresetNameChange).toHaveBeenCalledWith('');
+    fireEvent.click(screen.getByLabelText('Clear new preset message'));
+    expect(onNewPresetTextChange).toHaveBeenCalledWith('');
+  });
+
+  it('clears the rename input', () => {
+    const customPresets = [
+      { id: 'custom-1', name: 'Custom1', text: 'CUSTOM TEXT' },
+    ];
+    render(
+      <PresetButtons {...defaultProps} customPresets={customPresets} />,
+    );
+    fireEvent.click(screen.getByLabelText('Rename Custom1'));
+    const input = screen.getByLabelText('New name for Custom1') as HTMLInputElement;
+    expect(input.value).toBe('Custom1');
+    fireEvent.click(screen.getByLabelText('Clear preset name'));
+    expect(input.value).toBe('');
+  });
+
   it('calls onCancel when Cancel is clicked', () => {
     const onShowPresetInput = jest.fn();
     const onNewPresetNameChange = jest.fn();

@@ -1,5 +1,6 @@
 'use client';
 
+import { X } from 'lucide-react';
 import {
   STATION_PROFILE_FIELDS,
   type StationProfile,
@@ -36,22 +37,35 @@ export default function StationProfileForm({
             >
               {field.label}
             </label>
-            <input
-              id={`station-${field.key}`}
-              type='text'
-              value={profile[field.key]}
-              placeholder={field.placeholder}
-              maxLength={field.maxLength}
-              onChange={e =>
-                onChange(
-                  field.key,
-                  field.key === 'callsign'
-                    ? e.target.value.toUpperCase()
-                    : e.target.value,
-                )
-              }
-              className='h-8 w-full rounded-md border border-input bg-background px-2 text-sm'
-            />
+            <div className='relative'>
+              <input
+                id={`station-${field.key}`}
+                type='text'
+                value={profile[field.key]}
+                placeholder={field.placeholder}
+                maxLength={field.maxLength}
+                onChange={e =>
+                  onChange(
+                    field.key,
+                    field.key === 'callsign'
+                      ? e.target.value.toUpperCase()
+                      : e.target.value,
+                  )
+                }
+                className='h-8 w-full rounded-md border border-input bg-background px-2 pr-8 text-sm'
+              />
+              {profile[field.key] && (
+                <button
+                  type='button'
+                  aria-label={`Clear ${field.label}`}
+                  title={`Clear ${field.label}`}
+                  onClick={() => onChange(field.key, '')}
+                  className='absolute right-1 top-1 rounded-sm p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+                >
+                  <X className='h-3.5 w-3.5' />
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>

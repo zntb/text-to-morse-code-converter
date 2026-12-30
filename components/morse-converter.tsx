@@ -75,6 +75,16 @@ import {
   renamePreset,
   sanitizeCustomPresets,
 } from '@/lib/presets';
+import {
+  classifyGap,
+  classifySignalDuration,
+  computeSignalConfidence,
+  computeSignalThreshold,
+  DECODER_CONFIG,
+  getDecoderThresholds,
+  smoothConfidence,
+  updateNoiseFloor,
+} from '@/lib/morse-decoder';
 
 export default function Converter() {
   // --- State Management ---
@@ -163,6 +173,22 @@ export default function Converter() {
     useState<AudioInputMode>('microphone');
   const [isListening, setIsListening] = useState(false);
   const [morseInput, setMorseInput] = useState('');
+  const [decodeConfidence, setDecodeConfidence] = useState(0);
+  const [storedReceiveWpm, setStoredReceiveWpm] = useLocalStorage<number[]>(
+    'morse-receive-wpm',
+    [DECODER_CONFIG.DEFAULT_WPM],
+  );
+  const receiveWpm = useMemo(
+    () =>
+      normalizeNumberArray(
+        storedReceiveWpm,
+        DECODER_CONFIG.DEFAULT_WPM,
+        DECODER_CONFIG.MIN_WPM,
+        DECODER_CONFIG.MAX_WPM,
+      )[0],
+    [storedReceiveWpm],
+  );
+  const setReceiveWpm = setStoredReceiveWpm;
 
   // Microphone device selection
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
@@ -316,6 +342,8 @@ export default function Converter() {
   const currentDotDashRef = useRef<string>('');
   const selectedDeviceIdRef = useRef<string>('');
   const isListeningRef = useRef(false);
+  const receiveWpmRef = useRef<number>(DECODER_CONFIG.DEFAULT_WPM);
+  const decodeFilterRef = useRef<BiquadFilterNode | null>(null);
 
   // Test Microphone refs
   const testMicStreamRef = useRef<MediaStream | null>(null);
@@ -517,92 +545,73 @@ export default function Converter() {
       analyser.maxDecibels = -10;
       analyserDecodeRef.current = analyser;
 
-      // Connect microphone to analyser
+      // Band-pass filter around the selected tone to reject hum and speech.
+      const bandPass = audioContext.createBiquadFilter();
+      bandPass.type = 'bandpass';
+      bandPass.frequency.value = frequency[0];
+      bandPass.Q.value = 8;
+      decodeFilterRef.current = bandPass;
+
+      // Connect microphone to analyser through gain and band-pass filter.
       const source = audioContext.createMediaStreamSource(stream);
-      // Add a gain node for better control
       const gainNode = audioContext.createGain();
-      gainNode.gain.value = 1.0; // No gain adjustment
+      gainNode.gain.value = 1.0;
       source.connect(gainNode);
-      gainNode.connect(analyser);
+      gainNode.connect(bandPass);
+      bandPass.connect(analyser);
 
-      // Calibrate ambient noise floor
-      const calibrateNoiseFloor = () => {
-        if (!analyserDecodeRef.current) return 0.02; // default fallback
-
-        // Use fftSize (not frequencyBinCount) for getByteTimeDomainData
-        const fftSize = analyserDecodeRef.current.fftSize;
-        const dataArray = new Uint8Array(fftSize);
-        // Take 10 samples and average for noise floor
-        let noiseFloor = 0;
-        for (let s = 0; s < 10; s++) {
-          analyserDecodeRef.current.getByteTimeDomainData(dataArray);
-          let rms = 0;
-          for (let i = 0; i < dataArray.length; i++) {
-            const v = (dataArray[i] - 128) / 128;
-            rms += v * v;
-          }
-          rms = Math.sqrt(rms / dataArray.length);
-          noiseFloor += rms;
+      const measureRms = () => {
+        if (!analyserDecodeRef.current) return 0;
+        const dataArray = new Uint8Array(analyserDecodeRef.current.fftSize);
+        analyserDecodeRef.current.getByteTimeDomainData(dataArray);
+        let sumSquares = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          const v = (dataArray[i] - 128) / 128;
+          sumSquares += v * v;
         }
-        noiseFloor /= 10;
-        // Return a threshold 3x the noise floor, minimum 0.02
-        return Math.max(0.02, noiseFloor * 3);
+        return Math.sqrt(sumSquares / dataArray.length);
       };
 
-      // Calibrate on start
-      const signalThreshold = calibrateNoiseFloor();
+      // Calibrate the ambient noise floor from 10 frames.
+      let noiseFloor = 0;
+      for (let s = 0; s < 10; s++) {
+        noiseFloor += measureRms();
+      }
+      noiseFloor /= 10;
+      let signalThreshold = computeSignalThreshold(noiseFloor);
 
       // Initialize buffers
       audioBufferRef.current = [];
       currentDotDashRef.current = '';
       lastSignalTimeRef.current = Date.now();
+      setDecodeConfidence(0);
+      let displayedConfidence = 0;
+      let lastConfidenceUpdate = 0;
 
       const detectMorse = () => {
         if (!analyserDecodeRef.current || !isListeningRef.current) return;
 
-        // --- Use time-domain (RMS) energy detection ---
-        // This works for ANY audio input (voice, tapping, tones) unlike frequency-domain
-        const timeData = new Uint8Array(
-          analyserDecodeRef.current.fftSize,
-        );
-        analyserDecodeRef.current.getByteTimeDomainData(timeData);
-
-        let sumSquares = 0;
-        for (let i = 0; i < timeData.length; i++) {
-          const v = (timeData[i] - 128) / 128;
-          sumSquares += v * v;
-        }
-        const rms = Math.sqrt(sumSquares / timeData.length);
-
-        // Also check frequency data for low-frequency noise filtering
-        // This helps distinguish voice/tapping from constant background hum
-        const freqData = new Uint8Array(
-          analyserDecodeRef.current.frequencyBinCount,
-        );
-        analyserDecodeRef.current.getByteFrequencyData(freqData);
-
-        // Sum energy across all frequencies (broadband detection)
-        let freqSum = 0;
-        for (let i = 0; i < freqData.length; i++) {
-          freqSum += freqData[i];
-        }
-        const freqAvg = freqSum / freqData.length;
-
-        // Combined detection: use RMS primarily, with frequency confirmation
-        // A signal is present when RMS exceeds threshold AND there's frequency energy
-        const hasSignal = rms > signalThreshold && freqAvg > 15;
-
+        const rms = measureRms();
         const now = Date.now();
+        const thresholds = getDecoderThresholds(receiveWpmRef.current);
+        const hasSignal = rms > signalThreshold;
         const timeSinceLastSignal = now - lastSignalTimeRef.current;
 
-        // Timing thresholds (in ms) - derived from standard Morse timing
-        // At 20 WPM: dot=60ms, dash=180ms, element gap=60ms, letter gap=180ms, word gap=420ms
-        // We use slightly relaxed thresholds for better user experience
-        const dotMinThreshold = 30; // Minimum duration to qualify as intentional signal
-        const dashThreshold = 150; // Duration above which is a dash (vs dot)
-        const elementGapThreshold = 120; // Gap between dots/dashes within a letter
-        const letterGapThreshold = 280; // Gap between letters
-        const wordGapThreshold = 600; // Gap between words
+        // Adaptive threshold: follow the room noise while no signal is present.
+        if (!hasSignal) {
+          noiseFloor = updateNoiseFloor(noiseFloor, rms);
+          signalThreshold = computeSignalThreshold(noiseFloor);
+        }
+
+        // Update the signal-quality display about every 150 ms.
+        if (now - lastConfidenceUpdate >= 150) {
+          lastConfidenceUpdate = now;
+          const instant = hasSignal
+            ? computeSignalConfidence(rms, signalThreshold)
+            : 0;
+          displayedConfidence = smoothConfidence(displayedConfidence, instant);
+          setDecodeConfidence(displayedConfidence);
+        }
 
         if (hasSignal) {
           // Signal detected - record start time
@@ -614,13 +623,9 @@ export default function Converter() {
           if (audioBufferRef.current.length === 1) {
             // A signal just ended - classify it
             const signalDuration = now - audioBufferRef.current[0];
-
-            if (signalDuration >= dotMinThreshold) {
-              if (signalDuration < dashThreshold) {
-                currentDotDashRef.current += '.';
-              } else {
-                currentDotDashRef.current += '-';
-              }
+            const symbol = classifySignalDuration(signalDuration, thresholds);
+            if (symbol) {
+              currentDotDashRef.current += symbol;
             }
 
             audioBufferRef.current = [];
@@ -629,21 +634,16 @@ export default function Converter() {
             audioBufferRef.current.length === 0 &&
             currentDotDashRef.current.length > 0
           ) {
-            // --- Gap detection: classify silence between signals ---
-            // IMPORTANT: Always commit the accumulated characters FIRST,
-            // then add the appropriate separator.
-            // This fixes the bug where the last character of a letter was lost.
-            
-            if (timeSinceLastSignal > wordGapThreshold) {
-              // Word gap: commit current letter + word separator
+            // Gap detection: commit the accumulated code, then the separator.
+            const gap = classifyGap(timeSinceLastSignal, thresholds);
+
+            if (gap === 'word') {
               setMorseInput(prev => prev + currentDotDashRef.current + ' / ');
               currentDotDashRef.current = '';
-            } else if (timeSinceLastSignal > letterGapThreshold) {
-              // Letter gap: commit current letter + space
+            } else if (gap === 'letter') {
               setMorseInput(prev => prev + currentDotDashRef.current + ' ');
               currentDotDashRef.current = '';
-            } else if (timeSinceLastSignal > elementGapThreshold) {
-              // Element gap (within a letter): commit current element only
+            } else if (gap === 'element') {
               setMorseInput(prev => prev + currentDotDashRef.current);
               currentDotDashRef.current = '';
             }
@@ -679,12 +679,22 @@ export default function Converter() {
       setMicError(message);
       notifyError(message);
     }
-  }, [enumerateAudioDevices, notifyError]);
+  }, [enumerateAudioDevices, notifyError, frequency]);
 
   // Sync selectedDeviceId and isListening with refs
   useEffect(() => {
     selectedDeviceIdRef.current = selectedDeviceId;
   }, [selectedDeviceId]);
+
+  useEffect(() => {
+    receiveWpmRef.current = receiveWpm;
+  }, [receiveWpm]);
+
+  useEffect(() => {
+    if (decodeFilterRef.current) {
+      decodeFilterRef.current.frequency.value = frequency[0];
+    }
+  }, [frequency]);
 
 
 
@@ -849,6 +859,8 @@ export default function Converter() {
     }
 
     analyserDecodeRef.current = null;
+    decodeFilterRef.current = null;
+    setDecodeConfidence(0);
   }, []);
 
   // Cleanup audio recognition on unmount
@@ -1827,6 +1839,10 @@ export default function Converter() {
               audioLevel={audioLevel}
               testMicError={testMicError}
               micError={micError}
+              receiveWpm={receiveWpm}
+              onReceiveWpmChange={value => setReceiveWpm([value])}
+              signalConfidence={decodeConfidence}
+              decodeFrequency={frequency[0]}
             />
           )}
 

@@ -24,6 +24,10 @@ type PartialProps = Partial<{
   audioLevel: number;
   testMicError: string | null;
   micError?: string | null;
+  receiveWpm?: number;
+  onReceiveWpmChange?: (wpm: number) => void;
+  signalConfidence?: number;
+  decodeFrequency?: number;
 }>;
 
 const defaultProps = {
@@ -167,6 +171,80 @@ describe('MorseToTextConverter', () => {
         screen.getByText('Select a microphone and click start to begin'),
       ).toBeInTheDocument();
     });
+
+    it('shows the receive speed and tone filter controls', () => {
+      const onReceiveWpmChange = jest.fn();
+      renderComponent({
+        receiveWpm: 25,
+        onReceiveWpmChange,
+        decodeFrequency: 700,
+      });
+      expect(screen.getByText('Receive speed')).toBeInTheDocument();
+      expect(screen.getByText('25 WPM')).toBeInTheDocument();
+      expect(
+        screen.getByText(/Listening for a 700 Hz tone/),
+      ).toBeInTheDocument();
+
+      const slider = screen.getByLabelText('Receive speed');
+      fireEvent.change(slider, { target: { value: '30' } });
+      expect(onReceiveWpmChange).toHaveBeenCalledWith(30);
+    });
+
+    it('does not show the receive speed slider without a change handler', () => {
+      renderComponent();
+      expect(screen.queryByLabelText('Receive speed')).not.toBeInTheDocument();
+      expect(screen.getByText('20 WPM')).toBeInTheDocument();
+    });
+
+    it('shows signal quality only while listening', () => {
+      const { rerender } = render(
+        <MorseToTextConverter
+          {...defaultProps}
+          isListening={false}
+          signalConfidence={80}
+        />,
+      );
+      expect(screen.queryByText('Signal quality')).not.toBeInTheDocument();
+
+      rerender(
+        <MorseToTextConverter
+          {...defaultProps}
+          isListening={true}
+          signalConfidence={80}
+        />,
+      );
+      expect(screen.getByText('Signal quality')).toBeInTheDocument();
+      expect(screen.getByText('Good')).toBeInTheDocument();
+    });
+
+    it('shows the matching quality label for other confidence values', () => {
+      const { rerender } = render(
+        <MorseToTextConverter
+          {...defaultProps}
+          isListening={true}
+          signalConfidence={50}
+        />,
+      );
+      expect(screen.getByText('Fair')).toBeInTheDocument();
+
+      rerender(
+        <MorseToTextConverter
+          {...defaultProps}
+          isListening={true}
+          signalConfidence={10}
+        />,
+      );
+      expect(screen.getByText('Weak')).toBeInTheDocument();
+
+      rerender(
+        <MorseToTextConverter
+          {...defaultProps}
+          isListening={true}
+          signalConfidence={0}
+        />,
+      );
+      expect(screen.getByText('No signal')).toBeInTheDocument();
+    });
   });
 
   describe('Microphone selection', () => {
@@ -304,6 +382,24 @@ describe('MorseToTextConverter', () => {
           'Use dots (.) and dashes (-) separated by spaces. Use / for word gaps.',
         ),
       ).toBeInTheDocument();
+    });
+
+    it('shows a clear button only when the Morse input has text', () => {
+      const setMorseInput = jest.fn();
+      const { rerender } = render(
+        <MorseToTextConverter {...defaultProps} morseInput='' />,
+      );
+      expect(screen.queryByLabelText('Clear Morse input')).not.toBeInTheDocument();
+
+      rerender(
+        <MorseToTextConverter
+          {...defaultProps}
+          morseInput='... --- ...'
+          setMorseInput={setMorseInput}
+        />,
+      );
+      fireEvent.click(screen.getByLabelText('Clear Morse input'));
+      expect(setMorseInput).toHaveBeenCalledWith('');
     });
   });
 

@@ -2,7 +2,7 @@
 
 This document lists ideas to make the app more useful for amateur radio operators. It also lists safety and reliability fixes. Each item is based on the current code, for example `components/morse-converter.tsx`, `lib/morse-conversion.ts`, `components/PracticeQuiz.tsx`, and `components/MorseToTextConverter.tsx`.
 
-**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), and the Q-code reference table are implemented. Morse decoding now prefers Latin letters, digits, and punctuation. Remaining items are listed below for later phases.
+**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, and the CW decoder with speed handling are implemented. Morse decoding now prefers Latin letters, digits, and punctuation. Text and profile inputs have clear buttons. Remaining items are listed below for later phases.
 
 ---
 
@@ -45,15 +45,15 @@ Built-in presets include QSO and contest messages:
 
 Custom presets can be added, renamed, deleted, and moved left or right. Duplicate names are rejected without regard to case, including names that match a built-in preset. Stored custom presets are checked on load and invalid entries are dropped. The preset helpers are in `lib/presets.ts` and the controls are in `components/PresetButtons.tsx`.
 
-### 1.4 CW decode with real speed handling — Open
-The microphone decoder in `components/morse-converter.tsx` uses fixed timing thresholds tuned for about 20 WPM. It will misread slower or faster signals.
+### 1.4 CW decode with real speed handling — Done
+The microphone decoder now scales timing with the receive speed and rejects noise:
 
-Improve it with:
+- **Receive speed:** the **Receive speed** slider in the Morse-to-text microphone section selects 5–40 WPM. Dot, dash, and gap thresholds scale with the speed (`getDecoderThresholds` in `lib/morse-decoder.ts`). The value is saved on this device (`morse-receive-wpm`).
+- **Band-pass filter:** the microphone signal passes through a band-pass filter at the selected tone frequency (the **Frequency** setting, for example 300–1000 Hz) before the analyser. This rejects hum and speech outside the tone.
+- **Adaptive threshold:** the noise floor is measured at start and follows the room while no signal is present. The signal threshold is three times the noise floor, with a minimum of 0.02.
+- **Signal quality:** while listening, a small bar and label show signal quality: No signal, Weak, Fair, or Good. The value comes from the signal level above the threshold and is smoothed between frames.
 
-- A user-selected or auto-detected receive WPM (dot and dash thresholds scale with speed).
-- A band-pass filter around the selected tone (for example 500–1000 Hz) instead of broadband RMS detection, to reject hum and speech.
-- Adaptive threshold from the noise floor, re-checked during listening.
-- A small confidence or signal-quality display so users know when the decode is reliable.
+The decoder helpers are in `lib/morse-decoder.ts`, with tests in `__tests__/lib/morse-decoder.test.ts`. The microphone loop is in `components/morse-converter.tsx` (`startAudioRecognition`).
 
 ### 1.5 Decode audio files — Open
 The "Load Audio File" option in `components/MorseToTextConverter.tsx` is a placeholder that shows an alert. Make it work:
@@ -226,6 +226,8 @@ Added tests for:
 - Station profile form and placeholder filling (`__tests__/components/StationProfileForm.test.tsx`, `__tests__/lib/station-profile.test.ts`).
 - QSO presets and custom preset management (`__tests__/components/PresetButtons.test.tsx`, `__tests__/lib/presets.test.ts`).
 - Morse decoding prefers Latin letters, digits, and punctuation over other scripts (`__tests__/lib/morse-conversion.test.ts`).
+- Decoder speed thresholds, adaptive noise floor, gap classification, and signal quality (`__tests__/lib/morse-decoder.test.ts`).
+- Receive speed control, signal quality display, and clear buttons for text inputs (`__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/MorseTextDisplay.test.tsx`, `__tests__/components/StationProfileForm.test.tsx`, `__tests__/components/PresetButtons.test.tsx`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 
@@ -236,7 +238,7 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | Phase | Items | Status |
 | --- | --- | --- |
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
-| 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (decoder speed handling, forgiving decoder input, and audio-file decode remain) |
+| 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (forgiving decoder input and audio-file decode remain) |
 | 3. Practice | Listening mode, Koch order, noise/fading, QSO simulator, keyboard keyer | Open |
 | 4. Polish | Audio file decode, settings persistence, preset import/export, band-plan helper | Open |
 

@@ -142,17 +142,33 @@ export default function PresetButtons({
           <div key={preset.id} className='flex items-center gap-1'>
             {editingId === preset.id ? (
               <div className='flex flex-wrap items-center gap-1'>
-                <input
-                  type='text'
-                  aria-label={`New name for ${preset.name}`}
-                  placeholder='Name'
-                  value={editingName}
-                  onChange={e => {
-                    setEditingName(e.target.value);
-                    setRenameError(null);
-                  }}
-                  className='h-8 w-24 rounded-md border border-input bg-background px-2 text-xs'
-                />
+                <div className='relative'>
+                  <input
+                    type='text'
+                    aria-label={`New name for ${preset.name}`}
+                    placeholder='Name'
+                    value={editingName}
+                    onChange={e => {
+                      setEditingName(e.target.value);
+                      setRenameError(null);
+                    }}
+                    className='h-8 w-24 rounded-md border border-input bg-background px-2 pr-7 text-xs'
+                  />
+                  {editingName && (
+                    <button
+                      type='button'
+                      aria-label='Clear preset name'
+                      title='Clear name'
+                      onClick={() => {
+                        setEditingName('');
+                        setRenameError(null);
+                      }}
+                      className='absolute right-1 top-1.5 rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+                    >
+                      <X className='h-3 w-3' />
+                    </button>
+                  )}
+                </div>
                 <Button
                   size='sm'
                   onClick={() => handleRenamePreset(preset.id)}
@@ -234,26 +250,60 @@ export default function PresetButtons({
         {/* Add Custom Preset Button */}
         {showPresetInput ? (
           <div className='flex flex-wrap items-center gap-1'>
-            <input
-              type='text'
-              placeholder='Name'
-              value={newPresetName}
-              onChange={e => {
-                onNewPresetNameChange(e.target.value);
-                setNewPresetError(null);
-              }}
-              className='h-8 w-20 rounded-md border border-input bg-background px-2 text-xs'
-            />
-            <input
-              type='text'
-              placeholder='Message'
-              value={newPresetText}
-              onChange={e => {
-                onNewPresetTextChange(e.target.value);
-                setNewPresetError(null);
-              }}
-              className='h-8 w-24 rounded-md border border-input bg-background px-2 text-xs'
-            />
+            <div className='relative'>
+              <input
+                type='text'
+                placeholder='Name'
+                aria-label='New preset name'
+                value={newPresetName}
+                onChange={e => {
+                  onNewPresetNameChange(e.target.value);
+                  setNewPresetError(null);
+                }}
+                className='h-8 w-20 rounded-md border border-input bg-background px-2 pr-7 text-xs'
+              />
+              {newPresetName && (
+                <button
+                  type='button'
+                  aria-label='Clear new preset name'
+                  title='Clear name'
+                  onClick={() => {
+                    onNewPresetNameChange('');
+                    setNewPresetError(null);
+                  }}
+                  className='absolute right-1 top-1.5 rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+                >
+                  <X className='h-3 w-3' />
+                </button>
+              )}
+            </div>
+            <div className='relative'>
+              <input
+                type='text'
+                placeholder='Message'
+                aria-label='New preset message'
+                value={newPresetText}
+                onChange={e => {
+                  onNewPresetTextChange(e.target.value);
+                  setNewPresetError(null);
+                }}
+                className='h-8 w-24 rounded-md border border-input bg-background px-2 pr-7 text-xs'
+              />
+              {newPresetText && (
+                <button
+                  type='button'
+                  aria-label='Clear new preset message'
+                  title='Clear message'
+                  onClick={() => {
+                    onNewPresetTextChange('');
+                    setNewPresetError(null);
+                  }}
+                  className='absolute right-1 top-1.5 rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+                >
+                  <X className='h-3 w-3' />
+                </button>
+              )}
+            </div>
             <Button
               size='sm'
               onClick={handleSavePreset}

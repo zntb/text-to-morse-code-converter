@@ -121,6 +121,19 @@ Would you like me to implement any of these improvements? I recommend starting w
 - For example, `.-` decodes to `A` and `...` decodes to `S` instead of Arabic or Japanese characters
 - Tests for the new preset helpers are in `__tests__/lib/presets.test.ts`
 
+### CW Decoder with Speed Handling
+- Receive speed slider (5–40 WPM) in the Morse-to-text microphone section; saved on this device (`morse-receive-wpm`)
+- Timing thresholds for dots, dashes, and gaps scale with the receive speed (`lib/morse-decoder.ts`)
+- Band-pass filter around the selected tone frequency rejects hum and speech
+- Adaptive noise floor and signal threshold while listening
+- Signal quality bar and label (No signal, Weak, Fair, Good) while listening
+- Tests in `__tests__/lib/morse-decoder.test.ts`
+
+### Clear Buttons on Input Fields
+- Clear button on the text-to-morse textarea, the Morse-to-text textarea, and each station profile field
+- Clear buttons on custom preset name and message inputs
+- Buttons appear only when the field has text
+
 ### Q-Code and CW Abbreviation Reference
 - New `components/QCodeTable.tsx` with search, group filters, and click-to-play audio
 - Data in `lib/ham-reference.ts`: Q-codes, CW abbreviations, and prosigns
@@ -138,4 +151,6 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Prosign and mapping tests in `__tests__/lib/morse-conversion.test.ts`
 - Reference data tests in `__tests__/lib/ham-reference.test.ts`
 - Q-code table tests in `__tests__/components/QCodeTable.test.tsx`
+- Decoder timing, noise floor, and signal quality tests in `__tests__/lib/morse-decoder.test.ts`
+- Clear button and decoder control tests in the component test files
 - Updated tests for gain cap, flash safety, footer, and microphone permission/error display

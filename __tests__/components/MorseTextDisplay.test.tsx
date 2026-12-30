@@ -69,6 +69,27 @@ describe('MorseTextDisplay', () => {
     expect(setInputText).toHaveBeenCalledWith('TEST');
   });
 
+  it('shows a clear button only when there is text', () => {
+    const { rerender } = render(<MorseTextDisplay {...defaultProps} />);
+    expect(screen.queryByLabelText('Clear input text')).not.toBeInTheDocument();
+
+    rerender(<MorseTextDisplay {...defaultProps} inputText='SOS' />);
+    expect(screen.getByLabelText('Clear input text')).toBeInTheDocument();
+  });
+
+  it('clears the text when the clear button is clicked', () => {
+    const setInputText = jest.fn();
+    render(
+      <MorseTextDisplay
+        {...defaultProps}
+        inputText='SOS'
+        setInputText={setInputText}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('Clear input text'));
+    expect(setInputText).toHaveBeenCalledWith('');
+  });
+
   it('renders text container with highlighted character', () => {
     const { container } = render(
       <MorseTextDisplay {...defaultProps} inputText="SOS" currentTextIndex={0} />,
