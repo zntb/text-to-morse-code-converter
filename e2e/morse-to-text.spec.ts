@@ -37,8 +37,22 @@ test.describe('Morse to Text Conversion', () => {
   test('handles extra whitespace without errors', async ({ page }) => {
     const textarea = page.getByPlaceholder('Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)');
     await textarea.fill('...   ---   ...');
+    // The input is cleaned up while typing.
+    await expect(textarea).toHaveValue('... --- ...');
     // The placeholder should disappear
     await expect(page.getByText('Decoded text will appear here...')).not.toBeVisible();
+  });
+
+  test('normalizes Morse input as the user types', async ({ page }) => {
+    const textarea = page.getByPlaceholder(
+      'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
+    );
+    await textarea.fill('···   ———   ···/-...');
+    await expect(textarea).toHaveValue('... --- ... / -...');
+    const decodedCard = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByText('Decoded Text', { exact: true }) });
+    await expect(decodedCard).toContainText('SOS B');
   });
 
   test('shows decoded text placeholder when empty', async ({ page }) => {

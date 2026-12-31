@@ -68,7 +68,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **Station Profile**: Save your callsign, name, QTH, rig, antenna, and power. QSO presets fill in `{CALL}`, `{NAME}`, `{QTH}`, `{RIG}`, `{ANT}`, and `{PWR}` from the profile.
 - **Saved Settings**: Speed, tone frequency, volume, receive speed, waveform, repeat, Farnsworth timing, and screen flash are saved on this device and restored on reload. Saved values are validated, and invalid entries fall back to the defaults.
 - **CW Decoder**: Receive speed 5–40 WPM, band-pass filter around the selected tone, adaptive noise floor, and a signal quality meter.
-- **Flexible Morse Input**: Paste ASCII or Unicode dots and dashes (`... --- ...` or `··· ——— ···`), copied audio symbols with `|` gaps, and `/` word gaps with or without spaces.
+- **Flexible Morse Input**: Type or paste ASCII or Unicode dots and dashes (`... --- ...` or `··· ——— ···`), copied audio symbols with `|` gaps, and `/` word gaps with or without spaces. The input is normalized while you type: extra spaces collapse, `/` gets spaces around it, and Unicode symbols become ASCII.
 - **Clear Input Buttons**: Text inputs, station profile fields, and custom preset fields have a clear button.
 - **Share Presets & Settings**: Export your custom presets, station profile, and settings to a JSON file from Playback Settings, then import the file on another device to restore them.
 - **QSO Presets**: CQ, CQ TEST, QRZ?, RST 599, QSO, NAME/QTH, RIG/ANT/PWR, TU 73, QSL 73, SOS, MAYDAY, 73, 88, and custom presets. Rename, delete, and reorder custom presets. Duplicate names are not allowed.

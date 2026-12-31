@@ -564,6 +564,29 @@ describe('MorseToTextConverter', () => {
       expect(setMorseInput).toHaveBeenCalledWith('.-');
     });
 
+    it('normalizes Unicode dots, dashes, and extra spaces while typing', () => {
+      const setMorseInput = jest.fn();
+      renderComponent({ setMorseInput });
+      const textarea = screen.getByPlaceholderText(
+        'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
+      );
+      fireEvent.change(textarea, { target: { value: '···    ———   ···' } });
+      expect(setMorseInput).toHaveBeenCalledWith('... --- ...');
+
+      fireEvent.change(textarea, { target: { value: '... --- .../-...' } });
+      expect(setMorseInput).toHaveBeenLastCalledWith('... --- ... / -...');
+    });
+
+    it('keeps one trailing space so the next group can be typed', () => {
+      const setMorseInput = jest.fn();
+      renderComponent({ setMorseInput });
+      const textarea = screen.getByPlaceholderText(
+        'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
+      );
+      fireEvent.change(textarea, { target: { value: '...   ' } });
+      expect(setMorseInput).toHaveBeenCalledWith('... ');
+    });
+
     it('shows usage hint text', () => {
       renderComponent();
       expect(

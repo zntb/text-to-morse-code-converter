@@ -2,6 +2,7 @@
 import {
   convertToMorse,
   convertToText,
+  normalizeMorseInput,
   normalizeMorseText,
   buildMorse,
   getUnsupportedCharacters,
@@ -222,6 +223,33 @@ describe('normalizeMorseText', () => {
     expect(normalizeMorseText('  ···   |   ———  ')).toBe('... ---');
     expect(normalizeMorseText('\n\t.-\t')).toBe('.-');
     expect(normalizeMorseText('')).toBe('');
+  });
+});
+
+describe('normalizeMorseInput', () => {
+  it('converts Unicode dot and dash forms to ASCII', () => {
+    expect(normalizeMorseInput('··· ——— ···')).toBe('... --- ...');
+    expect(normalizeMorseInput('••• –––')).toBe('... ---');
+  });
+
+  it('collapses extra spaces and trims leading spaces', () => {
+    expect(normalizeMorseInput('   ...    ---   ...')).toBe('... --- ...');
+    expect(normalizeMorseInput('\n\t...\t--')).toBe('... --');
+  });
+
+  it('turns | gaps into spaces and spaces around / word gaps', () => {
+    expect(normalizeMorseInput('··· | ———')).toBe('... ---');
+    expect(normalizeMorseInput('... --- .../-...')).toBe('... --- ... / -...');
+    expect(normalizeMorseInput('.../ -...')).toBe('... / -...');
+    expect(normalizeMorseInput('...   /   -...')).toBe('... / -...');
+  });
+
+  it('keeps one trailing space so the next group can be typed', () => {
+    expect(normalizeMorseInput('... ')).toBe('... ');
+    expect(normalizeMorseInput('...   ')).toBe('... ');
+    expect(normalizeMorseInput('... / ')).toBe('... / ');
+    expect(normalizeMorseInput('   ')).toBe('');
+    expect(normalizeMorseInput('')).toBe('');
   });
 });
 

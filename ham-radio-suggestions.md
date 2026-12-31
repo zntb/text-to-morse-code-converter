@@ -181,6 +181,7 @@ Prosigns play as one continuous character. They do not use normal letter spacing
 - **Copied audio format:** `|` letter gaps from the copied audio format are treated as spaces, so `··· | ——— | ···` decodes to `SOS` and `··· | ——— | ··· | / | -...` decodes to `SOS B`.
 - **Word gaps:** `/` works with or without spaces around it, and extra whitespace still collapses.
 - **Input help:** the Morse Input placeholder and hint in `components/MorseToTextConverter.tsx` show the Unicode example (`··· ——— ···`) and mention the copied audio symbols with `|` gaps.
+- **Live input normalization:** while the user types in the Morse Input box, Unicode dots and dashes become ASCII `.` and `-`, `|` gaps become spaces, extra spaces collapse to one, `/` gets spaces around it as a word gap, and one trailing space is kept so the next group can be typed (`normalizeMorseInput` in `lib/morse-conversion.ts`).
 
 Tests are in `__tests__/lib/morse-conversion.test.ts` and `__tests__/components/MorseToTextConverter.test.tsx`.
 
@@ -208,7 +209,7 @@ The pure helpers are in `lib/share-settings.ts`, with tests in `__tests__/lib/sh
 - **Remember settings:** speed, tone, volume, waveform, repeat, Farnsworth timing, receive speed, and screen flash are saved on this device and restored on reload. Stored values are validated and clamped, and invalid entries fall back to the defaults. (Done)
 - **Quick speed buttons:** 5, 12, 15, 20, 25, and 30 WPM buttons sit next to the speed slider. The current speed button is highlighted, and the chosen speed is saved on this device. (Done)
 - **Standard sidetone default:** the app now uses 700 Hz as the default tone frequency in playback, practice, reference playback, and the decoder. Reset returns to 700 Hz. (Done)
-- **Decoded text while typing Morse:** normalize input as the user types (collapse extra spaces, accept `/` as a word gap, accept `·` and `–`). (Open)
+- **Decoded text while typing Morse:** the Morse Input box normalizes text as the user types: extra spaces collapse, `/` is spaced as a word gap, Unicode dots and dashes (`·`, `–`) become ASCII, and the decoded text updates on each change. (Done)
 - **WAV export options:** export now uses the selected waveform. Still open: repeat count, a short lead-in tone or delay for VOX, and sample rate choice (for example 44.1 kHz or 8 kHz).
 - **Progress and seek:** make the progress slider seek during playback. (Open)
 - **Mobile:** make touch targets larger, avoid hover-only playback in the character table (hover plays many characters as the pointer moves), and add a clear "play" button per cell. (Open)

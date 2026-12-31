@@ -136,7 +136,8 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Copied audio symbols with `|` letter gaps decode correctly: `··· | ——— | ···` becomes `SOS`
 - Word-gap `/` works with or without spaces around it, and extra whitespace collapses
 - Morse Input placeholder and hint show the Unicode example (`··· ——— ···`) and mention copied audio symbols
-- Normalization helper in `lib/morse-conversion.ts` (`normalizeMorseText`); tests in `__tests__/lib/morse-conversion.test.ts` and `__tests__/components/MorseToTextConverter.test.tsx`
+- Live input normalization in the Morse Input box (`normalizeMorseInput`): Unicode dots/dashes become ASCII, `|` gaps become spaces, extra spaces collapse, `/` gets spaces around it as a word gap, and one trailing space is kept for typing
+- Normalization helpers in `lib/morse-conversion.ts` (`normalizeMorseText`, `normalizeMorseInput`); tests in `__tests__/lib/morse-conversion.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`, and `e2e/morse-to-text.spec.ts`
 
 ### Audio File Decoding
 - "Load Audio File" decodes WAV, MP3, OGG, and M4A files with `decodeAudioData` (up to 10 MB)

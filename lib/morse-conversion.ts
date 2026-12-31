@@ -142,6 +142,22 @@ export function normalizeMorseText(morse: string): string {
 }
 
 /**
+ * Normalize Morse text while the user types.
+ * Converts Unicode dots and dashes to ASCII, turns "|" gaps into spaces,
+ * puts spaces around "/" word gaps, collapses extra spaces, and trims the
+ * start. One trailing space is kept so the user can start the next group.
+ */
+export function normalizeMorseInput(morse: string): string {
+  const hasTrailingSpace = /\s$/.test(morse);
+  const normalized = normalizeMorseText(morse)
+    .replace(/\s*\/\s*/g, ' / ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!normalized) return '';
+  return hasTrailingSpace ? `${normalized} ` : normalized;
+}
+
+/**
  * Convert Morse code back to text.
  * Accepts ASCII or Unicode dots and dashes separated by spaces, "|" letter
  * gaps from the copied audio-symbol format, and "/" (with or without spaces)
