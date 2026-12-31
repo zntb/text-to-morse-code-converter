@@ -219,6 +219,14 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Import rejects invalid JSON, non-object files, a missing or wrong version, files with no valid data, and files larger than 1 MB; settings are type-checked and clamped to allowed ranges
 - Helpers in `lib/share-settings.ts`; tests in `__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, and `e2e/share-settings.spec.ts`
 
+### WAV Export Options
+- **WAV Export Options** section in Playback Settings (`components/ControlPanel.tsx`) with controls for the Audio (WAV) export button
+- **Repeat count:** 1–10 passes; a 1 s gap separates repeats
+- **Lead-in (VOX):** None, 0.3 s silence, or 0.3 s tone before the message
+- **Sample rate:** 44.1 kHz or 8 kHz
+- Export still uses the selected waveform, tone frequency, volume cap, Farnsworth timing, and error handling
+- Schedule and option helpers are in `lib/wav-export.ts` (`sanitizeWavExportOptions`, `buildWavSchedule`); tests in `__tests__/lib/wav-export.test.ts`, `__tests__/components/ControlPanel.test.tsx`, and `e2e/wav-export.spec.ts`
+
 ### Mobile Improvements
 - Character Reference cells have a clear **Play**/**Stop** button with an accessible name such as "Play A" and a pressed state
 - Hovering a character cell does not start playback; audio starts only from the Play button
@@ -264,7 +272,7 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Visible status and error notices (`components/StatusNotice.tsx`) and an error page (`app/error.tsx`)
 - `Escape` stops playback only; Reset shows an Undo action
 - Unsupported characters are listed in a warning and marked in the Morse output
-- WAV export now uses the selected waveform
+- WAV export uses the selected waveform and the WAV export options (repeat count, VOX lead-in, sample rate)
 
 ### Tests
 - Prosign and mapping tests in `__tests__/lib/morse-conversion.test.ts`

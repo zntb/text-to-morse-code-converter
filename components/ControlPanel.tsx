@@ -5,6 +5,15 @@ import { Label } from '@/components/ui/label';
 import AudioSlider from './AudioSlider';
 import { AUDIO_SLIDER_CONFIG, QUICK_SPEED_WPM } from '@/lib/constants';
 import {
+  WAV_DEFAULT_OPTIONS,
+  WAV_LEAD_IN_MODES,
+  WAV_MAX_REPEAT,
+  WAV_MIN_REPEAT,
+  WAV_SAMPLE_RATES,
+  type WavLeadInMode,
+  type WavSampleRate,
+} from '@/lib/wav-export';
+import {
   Play,
   Square,
   UploadCloud,
@@ -51,6 +60,15 @@ interface ControlPanelProps {
   onExportShare?: () => void;
   /** Import a JSON file with presets, station profile, and settings. */
   onImportShare?: (file: File) => void | Promise<void>;
+  /** WAV export repeat count (1-10). */
+  wavRepeatCount?: number;
+  setWavRepeatCount?: (value: number) => void;
+  /** WAV lead-in before the message for VOX. */
+  wavLeadIn?: WavLeadInMode;
+  setWavLeadIn?: (value: WavLeadInMode) => void;
+  /** WAV export sample rate in Hz. */
+  wavSampleRate?: WavSampleRate;
+  setWavSampleRate?: (value: WavSampleRate) => void;
 }
 
 export default function ControlPanel({
@@ -82,6 +100,12 @@ export default function ControlPanel({
   reducedMotion = false,
   onExportShare,
   onImportShare,
+  wavRepeatCount = WAV_DEFAULT_OPTIONS.repeatCount,
+  setWavRepeatCount,
+  wavLeadIn = WAV_DEFAULT_OPTIONS.leadIn,
+  setWavLeadIn,
+  wavSampleRate = WAV_DEFAULT_OPTIONS.sampleRate,
+  setWavSampleRate,
 }: ControlPanelProps) {
   const hasContent = morseCode.trim();
   const touchStartX = useRef<number | null>(null);
@@ -384,6 +408,92 @@ export default function ControlPanel({
             <Repeat className={iconSize} />
             Repeat
           </Button>
+        </div>
+      </div>
+
+      {/* WAV Export Options */}
+      <div className='space-y-3 rounded-lg border p-4'>
+        <div className='space-y-1'>
+          <h3 className='text-sm font-medium'>WAV Export Options</h3>
+          <p className='text-xs text-muted-foreground'>
+            Used by the Audio button. Choose how many times to repeat the
+            message, a VOX lead-in, and the sample rate.
+          </p>
+        </div>
+        <div
+          className={
+            isBottomSheet ? 'grid gap-4' : 'grid gap-3 sm:grid-cols-3'
+          }
+        >
+          <div className='space-y-1'>
+            <Label htmlFor='wav-repeat-count' className='text-xs'>
+              Repeat count
+            </Label>
+            <select
+              id='wav-repeat-count'
+              aria-label='WAV repeat count'
+              value={wavRepeatCount}
+              onChange={e =>
+                setWavRepeatCount?.(Number(e.target.value))
+              }
+              className='h-11 w-full rounded-md border border-input bg-background px-3 text-sm sm:h-9'
+            >
+              {Array.from(
+                { length: WAV_MAX_REPEAT - WAV_MIN_REPEAT + 1 },
+                (_, index) => WAV_MIN_REPEAT + index,
+              ).map(count => (
+                <option key={count} value={count}>
+                  {count}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className='space-y-1'>
+            <Label htmlFor='wav-lead-in' className='text-xs'>
+              Lead-in (VOX)
+            </Label>
+            <select
+              id='wav-lead-in'
+              aria-label='WAV lead-in (VOX)'
+              value={wavLeadIn}
+              onChange={e =>
+                setWavLeadIn?.(e.target.value as WavLeadInMode)
+              }
+              className='h-11 w-full rounded-md border border-input bg-background px-3 text-sm sm:h-9'
+            >
+              {WAV_LEAD_IN_MODES.map(mode => (
+                <option key={mode} value={mode}>
+                  {mode === 'none'
+                    ? 'None'
+                    : mode === 'silence'
+                      ? '0.3 s silence (VOX)'
+                      : '0.3 s tone (VOX)'}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className='space-y-1'>
+            <Label htmlFor='wav-sample-rate' className='text-xs'>
+              Sample rate
+            </Label>
+            <select
+              id='wav-sample-rate'
+              aria-label='WAV sample rate'
+              value={wavSampleRate}
+              onChange={e =>
+                setWavSampleRate?.(Number(e.target.value) as WavSampleRate)
+              }
+              className='h-11 w-full rounded-md border border-input bg-background px-3 text-sm sm:h-9'
+            >
+              {WAV_SAMPLE_RATES.map(rate => (
+                <option key={rate} value={rate}>
+                  {rate === 44100 ? '44.1 kHz' : '8 kHz'}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 

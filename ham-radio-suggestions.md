@@ -210,7 +210,7 @@ The pure helpers are in `lib/share-settings.ts`, with tests in `__tests__/lib/sh
 - **Quick speed buttons:** 5, 12, 15, 20, 25, and 30 WPM buttons sit next to the speed slider. The current speed button is highlighted, and the chosen speed is saved on this device. (Done)
 - **Standard sidetone default:** the app now uses 700 Hz as the default tone frequency in playback, practice, reference playback, and the decoder. Reset returns to 700 Hz. (Done)
 - **Decoded text while typing Morse:** the Morse Input box normalizes text as the user types: extra spaces collapse, `/` is spaced as a word gap, Unicode dots and dashes (`·`, `–`) become ASCII, and the decoded text updates on each change. (Done)
-- **WAV export options:** export now uses the selected waveform. Still open: repeat count, a short lead-in tone or delay for VOX, and sample rate choice (for example 44.1 kHz or 8 kHz).
+- **WAV export options:** export uses the selected waveform and has a **WAV Export Options** section in Playback Settings: repeat count (1–10), a VOX lead-in (none, 0.3 s silence, or 0.3 s tone), and a sample rate (44.1 kHz or 8 kHz). (Done)
 - **Progress and seek:** the progress slider now seeks. During playback, dragging or using the keyboard on the slider jumps to the chosen Morse position and continues playing from there. When stopped, the slider shows the chosen position in the output. (Done)
 - **Mobile:** Character Reference cells now have a clear **Play**/**Stop** button, and hovering no longer starts playback. Touch targets are larger: the character play buttons are 44 px high, and the search field and category toggles are taller on small screens. (Done)
 
@@ -303,6 +303,7 @@ Added tests for:
 - Unicode dots/dashes, copied audio-symbol format with `|` gaps, and flexible `/` word gaps in the decoder (`__tests__/lib/morse-conversion.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`).
 - Shareable preset/settings JSON export, validation, import, summary messages, and the full export/import flow (`__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `e2e/share-settings.spec.ts`).
 - Saved settings storage keys, waveform and boolean validation, and reload persistence for waveform, repeat, and Farnsworth timing (`__tests__/lib/saved-settings.test.ts`, `e2e/remember-settings.spec.ts`).
+- WAV export options, schedule building for repeats and lead-in, and the exported WAV file header checks (`__tests__/lib/wav-export.test.ts`, `__tests__/components/ControlPanel.test.tsx`, `e2e/wav-export.spec.ts`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 

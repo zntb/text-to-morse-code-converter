@@ -54,7 +54,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **File Operations**:
   - Upload `.txt` files for conversion
   - Export conversion results as text files
-  - Export as WAV audio file (uses the selected waveform)
+  - Export as WAV audio file (uses the selected waveform), with WAV export options for repeat count (1–10), a VOX lead-in (none, 0.3 s silence, or 0.3 s tone), and sample rate (44.1 kHz or 8 kHz)
 - **Copy to Clipboard**: One-click copy button for Morse output
 - **Keyboard Shortcuts**:
   - `Escape` - Stop playback (text and settings are kept)

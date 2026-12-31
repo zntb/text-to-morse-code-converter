@@ -104,6 +104,13 @@ import {
   normalizeSavedWaveform,
 } from '@/lib/saved-settings';
 import { findMorseStartIndex } from '@/lib/playback';
+import {
+  WAV_DEFAULT_OPTIONS,
+  buildWavSchedule,
+  sanitizeWavExportOptions,
+  type WavLeadInMode,
+  type WavSampleRate,
+} from '@/lib/wav-export';
 
 function readShareFileText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -202,6 +209,15 @@ export default function Converter() {
   const waveform = useMemo(
     () => normalizeSavedWaveform(storedWaveform),
     [storedWaveform],
+  );
+  const [wavRepeatCount, setWavRepeatCount] = useState(
+    WAV_DEFAULT_OPTIONS.repeatCount,
+  );
+  const [wavLeadIn, setWavLeadIn] = useState<WavLeadInMode>(
+    WAV_DEFAULT_OPTIONS.leadIn,
+  );
+  const [wavSampleRate, setWavSampleRate] = useState<WavSampleRate>(
+    WAV_DEFAULT_OPTIONS.sampleRate,
   );
   const [showControls, setShowControls] = useState(true);
   const [showSettingsSheet, setShowSettingsSheet] = useState(false);
@@ -1579,113 +1595,54 @@ export default function Converter() {
     if (!morseCode.trim()) return;
 
     try {
-      const sampleRate = 44100;
+      const options = sanitizeWavExportOptions({
+        repeatCount: wavRepeatCount,
+        leadIn: wavLeadIn,
+        sampleRate: wavSampleRate,
+      });
+      const sampleRate = options.sampleRate;
       const wpm = speed[0];
       const freq = frequency[0];
 
       // Calculate timing based on whether Farnsworth timing is enabled
       const timing = calculateTiming(wpm, useFarnsworthTiming);
-      const { dotDuration, dashDuration, letterGap, wordGap, elementGap } =
-        timing;
       const fadeTime = AUDIO_CONFIG.FADE_TIME;
+      const gainValue = getGain(volume[0] / 100);
 
-      // Calculate total duration
-      let totalDuration = 0;
-      for (let i = 0; i < morseCode.length; i++) {
-        const char = morseCode[i];
-        const nextChar = morseCode[i + 1];
-
-        switch (char) {
-          case '.':
-            totalDuration += dotDuration;
-            // Add element gap only if next char is a dot or dash
-            if (nextChar && (nextChar === '.' || nextChar === '-')) {
-              totalDuration += elementGap;
-            }
-            break;
-          case '-':
-            totalDuration += dashDuration;
-            // Add element gap only if next char is a dot or dash
-            if (nextChar && (nextChar === '.' || nextChar === '-')) {
-              totalDuration += elementGap;
-            }
-            break;
-          case ' ':
-            totalDuration += letterGap;
-            break;
-          case '/':
-            totalDuration += wordGap;
-            break;
-        }
-      }
-
-      // Add some padding at the end
-      totalDuration += 0.5;
-
-      const numSamples = Math.ceil(totalDuration * sampleRate);
+      // Build the tone list (lead-in, repeats, gaps) and total duration.
+      const schedule = buildWavSchedule(morseCode, timing, options);
+      const numSamples = Math.max(
+        1,
+        Math.ceil(schedule.durationSeconds * sampleRate),
+      );
       const offlineContext = new OfflineAudioContext(1, numSamples, sampleRate);
 
-      // Generate the morse code audio
-      let currentTime = 0;
-      for (let i = 0; i < morseCode.length; i++) {
-        const char = morseCode[i];
-        const nextChar = morseCode[i + 1];
-        let duration = 0;
-        let gapDuration = 0;
+      const addTone = (startTime: number, duration: number) => {
+        const oscillator = offlineContext.createOscillator();
+        const gainNode = offlineContext.createGain();
 
-        switch (char) {
-          case '.':
-            duration = dotDuration;
-            // Add element gap only if next char is a dot or dash
-            if (nextChar && (nextChar === '.' || nextChar === '-')) {
-              gapDuration = elementGap;
-            }
-            break;
-          case '-':
-            duration = dashDuration;
-            // Add element gap only if next char is a dot or dash
-            if (nextChar && (nextChar === '.' || nextChar === '-')) {
-              gapDuration = elementGap;
-            }
-            break;
-          case ' ':
-            duration = letterGap;
-            break;
-          case '/':
-            duration = wordGap;
-            break;
-        }
+        oscillator.type = waveform;
+        oscillator.frequency.setValueAtTime(freq, startTime);
 
-        // Create oscillator for tones
-        if (char === '.' || char === '-') {
-          const oscillator = offlineContext.createOscillator();
-          const gainNode = offlineContext.createGain();
+        // Apply fade in/out
+        const fadeEnd = Math.min(fadeTime, duration / 2);
+        gainNode.gain.setValueAtTime(0, startTime);
+        gainNode.gain.linearRampToValueAtTime(gainValue, startTime + fadeEnd);
+        gainNode.gain.linearRampToValueAtTime(
+          gainValue,
+          startTime + duration - fadeEnd,
+        );
+        gainNode.gain.linearRampToValueAtTime(0, startTime + duration);
 
-          oscillator.type = waveform;
-          oscillator.frequency.setValueAtTime(freq, currentTime);
+        oscillator.connect(gainNode);
+        gainNode.connect(offlineContext.destination);
 
-          // Apply fade in/out
-          const fadeEnd = Math.min(fadeTime, duration / 2);
-          gainNode.gain.setValueAtTime(0, currentTime);
-          const gainValue = getGain(volume[0] / 100);
-          gainNode.gain.linearRampToValueAtTime(
-            gainValue,
-            currentTime + fadeEnd,
-          );
-          gainNode.gain.linearRampToValueAtTime(
-            gainValue,
-            currentTime + duration - fadeEnd,
-          );
-          gainNode.gain.linearRampToValueAtTime(0, currentTime + duration);
+        oscillator.start(startTime);
+        oscillator.stop(startTime + duration);
+      };
 
-          oscillator.connect(gainNode);
-          gainNode.connect(offlineContext.destination);
-
-          oscillator.start(currentTime);
-          oscillator.stop(currentTime + duration);
-        }
-
-        currentTime += duration + gapDuration;
+      for (const tone of schedule.tones) {
+        addTone(tone.start, tone.duration);
       }
 
       // Render audio
@@ -1719,6 +1676,9 @@ export default function Converter() {
     volume,
     waveform,
     useFarnsworthTiming,
+    wavRepeatCount,
+    wavLeadIn,
+    wavSampleRate,
     notifyError,
   ]);
 
@@ -2260,6 +2220,12 @@ export default function Converter() {
                       reducedMotion={prefersReducedMotion}
                       onExportShare={handleExportShare}
                       onImportShare={handleImportShare}
+                      wavRepeatCount={wavRepeatCount}
+                      setWavRepeatCount={setWavRepeatCount}
+                      wavLeadIn={wavLeadIn}
+                      setWavLeadIn={setWavLeadIn}
+                      wavSampleRate={wavSampleRate}
+                      setWavSampleRate={setWavSampleRate}
                     />
                   </CardContent>
                 </Card>
@@ -2314,6 +2280,12 @@ export default function Converter() {
                   reducedMotion={prefersReducedMotion}
                   onExportShare={handleExportShare}
                   onImportShare={handleImportShare}
+                  wavRepeatCount={wavRepeatCount}
+                  setWavRepeatCount={setWavRepeatCount}
+                  wavLeadIn={wavLeadIn}
+                  setWavLeadIn={setWavLeadIn}
+                  wavSampleRate={wavSampleRate}
+                  setWavSampleRate={setWavSampleRate}
                 />
               </div>
             </SheetContent>

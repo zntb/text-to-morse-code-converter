@@ -43,6 +43,12 @@ describe('ControlPanel', () => {
     setUseFarnsworthTiming: jest.fn(),
     onExportShare: jest.fn(),
     onImportShare: jest.fn(),
+    wavRepeatCount: 1,
+    setWavRepeatCount: jest.fn(),
+    wavLeadIn: 'none' as const,
+    setWavLeadIn: jest.fn(),
+    wavSampleRate: 44100 as const,
+    setWavSampleRate: jest.fn(),
   };
 
   describe('Sliders', () => {
@@ -251,6 +257,47 @@ describe('ControlPanel', () => {
       );
       fireEvent.click(screen.getByText('Repeat'));
       expect(setRepeat).toHaveBeenCalledWith(true);
+    });
+  });
+
+  describe('WAV export options', () => {
+    it('shows repeat count, lead-in, and sample rate controls', () => {
+      render(<ControlPanel {...defaultProps} />);
+      expect(screen.getByText('WAV Export Options')).toBeInTheDocument();
+      expect(screen.getByLabelText('WAV repeat count')).toHaveValue('1');
+      expect(screen.getByLabelText('WAV lead-in (VOX)')).toHaveValue(
+        'none',
+      );
+      expect(screen.getByLabelText('WAV sample rate')).toHaveValue('44100');
+    });
+
+    it('calls the setters when options change', () => {
+      const setWavRepeatCount = jest.fn();
+      const setWavLeadIn = jest.fn();
+      const setWavSampleRate = jest.fn();
+      render(
+        <ControlPanel
+          {...defaultProps}
+          setWavRepeatCount={setWavRepeatCount}
+          setWavLeadIn={setWavLeadIn}
+          setWavSampleRate={setWavSampleRate}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText('WAV repeat count'), {
+        target: { value: '3' },
+      });
+      expect(setWavRepeatCount).toHaveBeenCalledWith(3);
+
+      fireEvent.change(screen.getByLabelText('WAV lead-in (VOX)'), {
+        target: { value: 'tone' },
+      });
+      expect(setWavLeadIn).toHaveBeenCalledWith('tone');
+
+      fireEvent.change(screen.getByLabelText('WAV sample rate'), {
+        target: { value: '8000' },
+      });
+      expect(setWavSampleRate).toHaveBeenCalledWith(8000);
     });
   });
 
