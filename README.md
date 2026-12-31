@@ -39,7 +39,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **Volume Control**: Adjustable audio volume (0-100%)
 - **Waveform Selection**: Choose between sine, square, sawtooth, and triangle wave tones
 - **Repeat Mode**: Continuous playback option for practice sessions
-- **Farnsworth Timing**: Alternative timing method where inter-character gaps are longer at lower speeds (professional Morse code teaching method)
+- **Farnsworth Timing**: Alternative timing method where inter-character gaps are longer at lower speeds (professional Morse code teaching method), saved on this device
 - **Theme Toggle**: Beautiful dark and light mode support
 
 ### 🔥 Advanced Features
@@ -66,7 +66,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 
 - **Prosigns**: Type prosign tags such as `<AR>`, `<AS>`, `<BT>`, `<KN>`, `<SK>`, `<HH>`, `<VE>`, and `<SOS>`. Each plays as one character with no inner letter gap.
 - **Station Profile**: Save your callsign, name, QTH, rig, antenna, and power. QSO presets fill in `{CALL}`, `{NAME}`, `{QTH}`, `{RIG}`, `{ANT}`, and `{PWR}` from the profile.
-- **Saved Settings**: Speed, tone frequency, volume, and receive speed are saved on this device and restored on reload.
+- **Saved Settings**: Speed, tone frequency, volume, receive speed, waveform, repeat, Farnsworth timing, and screen flash are saved on this device and restored on reload. Saved values are validated, and invalid entries fall back to the defaults.
 - **CW Decoder**: Receive speed 5–40 WPM, band-pass filter around the selected tone, adaptive noise floor, and a signal quality meter.
 - **Flexible Morse Input**: Paste ASCII or Unicode dots and dashes (`... --- ...` or `··· ——— ···`), copied audio symbols with `|` gaps, and `/` word gaps with or without spaces.
 - **Clear Input Buttons**: Text inputs, station profile fields, and custom preset fields have a clear button.

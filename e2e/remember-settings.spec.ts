@@ -1,0 +1,54 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Remember settings', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+  });
+
+  test('restores waveform, repeat, and Farnsworth after reload', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'square', exact: true }).first().click();
+    await page.getByRole('switch', { name: 'Repeat playback' }).first().click();
+    await page.getByRole('switch', { name: 'Farnsworth timing' }).first().click();
+
+    const stored = await page.evaluate(() => ({
+      waveform: localStorage.getItem('morse-waveform'),
+      repeat: localStorage.getItem('morse-repeat'),
+      farnsworth: localStorage.getItem('morse-farnsworth-timing'),
+    }));
+    expect(stored).toEqual({
+      waveform: '"square"',
+      repeat: 'true',
+      farnsworth: 'true',
+    });
+
+    await page.reload();
+
+    await expect(
+      page.getByRole('switch', { name: 'Repeat playback' }).first(),
+    ).toHaveAttribute('aria-checked', 'true');
+    await expect(
+      page.getByRole('switch', { name: 'Farnsworth timing' }).first(),
+    ).toHaveAttribute('aria-checked', 'true');
+    // The waveform display shows the saved type next to the Waveform label.
+    await expect(page.getByText('square').first()).toBeVisible();
+  });
+
+  test('falls back to defaults for invalid saved values', async ({ page }) => {
+    await page.evaluate(() => {
+      localStorage.setItem('morse-waveform', JSON.stringify('noise'));
+      localStorage.setItem('morse-repeat', JSON.stringify('yes'));
+      localStorage.setItem('morse-farnsworth-timing', JSON.stringify(1));
+    });
+    await page.reload();
+
+    await expect(
+      page.getByRole('switch', { name: 'Repeat playback' }).first(),
+    ).toHaveAttribute('aria-checked', 'false');
+    await expect(
+      page.getByRole('switch', { name: 'Farnsworth timing' }).first(),
+    ).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByText('sine').first()).toBeVisible();
+  });
+});

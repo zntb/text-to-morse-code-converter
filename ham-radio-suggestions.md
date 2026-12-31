@@ -27,7 +27,7 @@ The station profile saves **callsign, name, QTH, rig, antenna, and power** in lo
 
 - Presets fill the placeholders `{CALL}`, `{NAME}`, `{QTH}`, `{RIG}`, `{ANT}`, and `{PWR}` from the profile.
 - Empty fields use clear fallback words, for example `N0CALL` for the callsign and `NAME` / `QTH` for the others.
-- Speed, tone (frequency), and volume are also saved on this device and restored on reload. Stored values are checked and clamped to the allowed range.
+- Speed, tone (frequency), volume, waveform, repeat, Farnsworth timing, receive speed, and screen flash are saved on this device and restored on reload. Stored values are checked and clamped to the allowed range.
 
 ### 1.3 QSO phrase presets — Done
 Built-in presets include QSO and contest messages:
@@ -195,7 +195,7 @@ The **Share Presets & Settings** section in Playback Settings (`components/Share
 - **Import JSON:** reads a settings JSON file and applies its saved data:
   - Custom presets replace the current custom preset list.
   - The station profile replaces the current station profile.
-  - Settings update the sliders, toggles, waveform, and receive speed. Speed, frequency, volume, receive speed, and screen flash are saved on the device. Waveform, repeat, and Farnsworth timing apply for the current session.
+  - Settings update the sliders, toggles, waveform, and receive speed. Speed, frequency, volume, receive speed, waveform, repeat, Farnsworth timing, and screen flash are saved on the device and restored on reload.
 - **Checks and safety:** the import rejects invalid JSON, non-object files, a missing or unsupported version, and files with no valid sections. Each setting is type-checked and clamped to the allowed range; invalid entries are ignored. Files larger than 1 MB are rejected.
 - **Messages:** a success notice says what was imported (for example, `Imported 1 custom preset, station profile and 8 settings.`). Errors appear in the bottom status notice with a clear reason and fix.
 
@@ -205,7 +205,7 @@ The pure helpers are in `lib/share-settings.ts`, with tests in `__tests__/lib/sh
 
 ## 4. User Experience Improvements
 
-- **Remember settings:** speed, tone, and volume are now saved on this device. Still open: waveform, Farnsworth, and repeat. (Partial)
+- **Remember settings:** speed, tone, volume, waveform, repeat, Farnsworth timing, receive speed, and screen flash are saved on this device and restored on reload. Stored values are validated and clamped, and invalid entries fall back to the defaults. (Done)
 - **Quick speed buttons:** add 5, 12, 15, 20, 25, and 30 WPM shortcuts next to the slider. (Open)
 - **Standard sidetone default:** the common CW sidetone is around 700 Hz. Use it as the default instead of 600 Hz. (Open)
 - **Decoded text while typing Morse:** normalize input as the user types (collapse extra spaces, accept `/` as a word gap, accept `·` and `–`). (Open)
@@ -301,6 +301,7 @@ Added tests for:
 - Callsign and contest drill generators, answer checks, hints, and the drill flow (`__tests__/lib/contest-drills.test.ts`, `__tests__/components/ContestDrills.test.tsx`).
 - Unicode dots/dashes, copied audio-symbol format with `|` gaps, and flexible `/` word gaps in the decoder (`__tests__/lib/morse-conversion.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`).
 - Shareable preset/settings JSON export, validation, import, summary messages, and the full export/import flow (`__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `e2e/share-settings.spec.ts`).
+- Saved settings storage keys, waveform and boolean validation, and reload persistence for waveform, repeat, and Farnsworth timing (`__tests__/lib/saved-settings.test.ts`, `e2e/remember-settings.spec.ts`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 
@@ -313,6 +314,6 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
 | 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (some forgiving decoder input remains) |
 | 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator (done), keyboard keyer (done), callsign and contest drills (done) | Mostly done (noise/fading remains) |
-| 4. Polish | Audio file decode, settings persistence, preset import/export (done), band-plan helper | Mostly done (waveform/Farnsworth/repeat persistence remains) |
+| 4. Polish | Audio file decode, settings persistence (done), preset import/export (done), band-plan helper | Done |
 
 Start with the forgiving decoder input work in Phase 2. In Phase 3, only the noise and fading practice work remains.

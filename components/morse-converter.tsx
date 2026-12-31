@@ -95,7 +95,14 @@ import {
   parseShareFile,
   SHARE_FILE_MAX_BYTES,
   summarizeShareImport,
+  type WaveformType,
 } from '@/lib/share-settings';
+import {
+  DEFAULT_SAVED_SETTINGS,
+  SAVED_SETTINGS_KEYS,
+  normalizeSavedBoolean,
+  normalizeSavedWaveform,
+} from '@/lib/saved-settings';
 
 function readShareFileText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -111,23 +118,31 @@ export default function Converter() {
   // --- State Management ---
   const [inputText, setInputText] = useState('');
   const [isPlaying, setIsPlaying] = useState(false);
-  // Speed, tone, and volume are saved on this device.
+  // All playback settings are saved on this device and restored on reload.
   const [storedSpeed, setStoredSpeed] = useLocalStorage<number[]>(
-    'morse-speed',
-    [15],
+    SAVED_SETTINGS_KEYS.speed,
+    [DEFAULT_SAVED_SETTINGS.speed],
   );
   const speed = useMemo(
     () =>
       normalizeNumberArray(
         storedSpeed,
-        15,
+        DEFAULT_SAVED_SETTINGS.speed,
         AUDIO_SLIDER_CONFIG.speed.min,
         AUDIO_SLIDER_CONFIG.speed.max,
       ),
     [storedSpeed],
   );
   const setSpeed = setStoredSpeed;
-  const [repeat, setRepeat] = useState(false);
+  const [storedRepeat, setRepeat] = useLocalStorage<boolean>(
+    SAVED_SETTINGS_KEYS.repeat,
+    DEFAULT_SAVED_SETTINGS.repeat,
+  );
+  const repeat = useMemo(
+    () =>
+      normalizeSavedBoolean(storedRepeat, DEFAULT_SAVED_SETTINGS.repeat),
+    [storedRepeat],
+  );
   const [highlightIndex, setHighlightIndex] = useState<number | null>(null);
   const [currentTextIndex, setCurrentTextIndex] = useState<number | null>(null);
   const [currentDotDashType, setCurrentDotDashType] = useState<
@@ -135,8 +150,8 @@ export default function Converter() {
   >(null);
   const [isFlashing, setIsFlashing] = useState(false);
   const [flashingEnabled, setFlashingEnabled] = useLocalStorage<boolean>(
-    'morse-flashing-enabled',
-    true,
+    SAVED_SETTINGS_KEYS.flashingEnabled,
+    DEFAULT_SAVED_SETTINGS.flashingEnabled,
   );
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [notice, setNotice] = useState<StatusNoticeType | null>(null);
@@ -150,14 +165,14 @@ export default function Converter() {
     [storedProfile],
   );
   const [storedFrequency, setStoredFrequency] = useLocalStorage<number[]>(
-    'morse-frequency',
-    [600],
+    SAVED_SETTINGS_KEYS.frequency,
+    [DEFAULT_SAVED_SETTINGS.frequency],
   );
   const frequency = useMemo(
     () =>
       normalizeNumberArray(
         storedFrequency,
-        600,
+        DEFAULT_SAVED_SETTINGS.frequency,
         AUDIO_SLIDER_CONFIG.frequency.min,
         AUDIO_SLIDER_CONFIG.frequency.max,
       ),
@@ -165,23 +180,28 @@ export default function Converter() {
   );
   const setFrequency = setStoredFrequency;
   const [storedVolume, setStoredVolume] = useLocalStorage<number[]>(
-    'morse-volume',
-    [20],
+    SAVED_SETTINGS_KEYS.volume,
+    [DEFAULT_SAVED_SETTINGS.volume],
   );
   const volume = useMemo(
     () =>
       normalizeNumberArray(
         storedVolume,
-        20,
+        DEFAULT_SAVED_SETTINGS.volume,
         AUDIO_SLIDER_CONFIG.volume.min,
         AUDIO_SLIDER_CONFIG.volume.max,
       ),
     [storedVolume],
   );
   const setVolume = setStoredVolume;
-  const [waveform, setWaveform] = useState<
-    'sine' | 'square' | 'sawtooth' | 'triangle'
-  >('sine');
+  const [storedWaveform, setWaveform] = useLocalStorage<WaveformType>(
+    SAVED_SETTINGS_KEYS.waveform,
+    DEFAULT_SAVED_SETTINGS.waveform,
+  );
+  const waveform = useMemo(
+    () => normalizeSavedWaveform(storedWaveform),
+    [storedWaveform],
+  );
   const [showControls, setShowControls] = useState(true);
   const [showSettingsSheet, setShowSettingsSheet] = useState(false);
   const [showReferenceSheet, setShowReferenceSheet] = useState(false);
@@ -199,7 +219,7 @@ export default function Converter() {
   const [morseInput, setMorseInput] = useState('');
   const [decodeConfidence, setDecodeConfidence] = useState(0);
   const [storedReceiveWpm, setStoredReceiveWpm] = useLocalStorage<number[]>(
-    'morse-receive-wpm',
+    SAVED_SETTINGS_KEYS.receiveWpm,
     [DECODER_CONFIG.DEFAULT_WPM],
   );
   const receiveWpm = useMemo(
@@ -242,8 +262,19 @@ export default function Converter() {
     totalTimeSpent: 0, // in seconds
   });
 
-  // Farnsworth timing state
-  const [useFarnsworthTiming, setUseFarnsworthTiming] = useState(false);
+  // Farnsworth timing is saved on this device.
+  const [storedFarnsworth, setUseFarnsworthTiming] = useLocalStorage<boolean>(
+    SAVED_SETTINGS_KEYS.useFarnsworthTiming,
+    DEFAULT_SAVED_SETTINGS.useFarnsworthTiming,
+  );
+  const useFarnsworthTiming = useMemo(
+    () =>
+      normalizeSavedBoolean(
+        storedFarnsworth,
+        DEFAULT_SAVED_SETTINGS.useFarnsworthTiming,
+      ),
+    [storedFarnsworth],
+  );
 
   // History state for recent conversions
   const { history, addToHistory, removeFromHistory, clearHistory } =
@@ -1780,6 +1811,9 @@ export default function Converter() {
       setFrequency,
       setVolume,
       setReceiveWpm,
+      setWaveform,
+      setRepeat,
+      setUseFarnsworthTiming,
       setFlashingEnabled,
       showNotice,
     ],
@@ -1809,7 +1843,15 @@ export default function Converter() {
       }
       setInputText(value);
     },
-    [speed, repeat, frequency, showNotice, setSpeed, setFrequency],
+    [
+      speed,
+      repeat,
+      frequency,
+      showNotice,
+      setSpeed,
+      setRepeat,
+      setFrequency,
+    ],
   );
 
   // --- Keyboard Shortcuts (Enhanced) ---

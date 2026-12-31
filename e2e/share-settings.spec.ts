@@ -99,6 +99,9 @@ test.describe('Share Presets and Settings', () => {
       frequency: localStorage.getItem('morse-frequency'),
       volume: localStorage.getItem('morse-volume'),
       receive: localStorage.getItem('morse-receive-wpm'),
+      waveform: localStorage.getItem('morse-waveform'),
+      repeat: localStorage.getItem('morse-repeat'),
+      farnsworth: localStorage.getItem('morse-farnsworth-timing'),
       flashing: localStorage.getItem('morse-flashing-enabled'),
       profile: localStorage.getItem('morse-station-profile'),
       presets: localStorage.getItem('morse-custom-presets'),
@@ -107,6 +110,9 @@ test.describe('Share Presets and Settings', () => {
     expect(stored.frequency).toBe('[700]');
     expect(stored.volume).toBe('[30]');
     expect(stored.receive).toBe('[22]');
+    expect(stored.waveform).toBe('"square"');
+    expect(stored.repeat).toBe('true');
+    expect(stored.farnsworth).toBe('true');
     expect(stored.flashing).toBe('false');
     expect(JSON.parse(stored.profile as string)).toMatchObject({
       callsign: 'w1aw',

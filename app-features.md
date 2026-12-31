@@ -111,7 +111,7 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Collapsible **Station profile** form in the Input card (`components/StationProfileForm.tsx`)
 - QSO presets: `CQ CQ DE {CALL} {CALL} K`, `CQ TEST`, `QRZ?`, `UR RST 599 599`, `QSO` (`NAME {NAME} QTH {QTH}`), `NAME/QTH`, `RIG/ANT/PWR`, `TU 73 ... <SK>`, `QSL 73 ... <SK>`, plus SOS, MAYDAY, 73, 88
 - Placeholders `{CALL}`, `{NAME}`, `{QTH}`, `{RIG}`, `{ANT}`, `{PWR}` are filled from the profile; empty fields use clear fallbacks such as `N0CALL`
-- Speed, tone frequency, and volume are saved on this device and restored on reload
+- Speed, tone frequency, volume, waveform, repeat, Farnsworth timing, receive speed, and screen flash are saved on this device and restored on reload
 - Custom presets can be added, renamed, deleted, and moved left or right (`lib/presets.ts`)
 - Duplicate preset names are rejected without regard to case, including names that match a built-in preset
 - Stored custom presets are checked on load and invalid entries are dropped
@@ -213,10 +213,16 @@ Would you like me to implement any of these improvements? I recommend starting w
 ### Share Presets and Settings
 - **Share Presets & Settings** section in Playback Settings (desktop panel and mobile settings sheet) (`components/ShareSettingsSection.tsx`)
 - **Export JSON** downloads `morse_settings_<timestamp>.json` with `version: 1`, `exportedAt`, `stationProfile`, `customPresets`, and `settings`
-- Settings include speed, frequency, volume, receive speed, waveform, repeat, Farnsworth timing, and screen flash; speed, frequency, volume, receive speed, and screen flash are saved on the device, while waveform, repeat, and Farnsworth timing apply for the current session
+- Settings include speed, frequency, volume, receive speed, waveform, repeat, Farnsworth timing, and screen flash; every setting is saved on the device and restored on reload
 - **Import JSON** reads a settings file and applies the custom presets, station profile, and settings; success notice says what was imported
 - Import rejects invalid JSON, non-object files, a missing or wrong version, files with no valid data, and files larger than 1 MB; settings are type-checked and clamped to allowed ranges
 - Helpers in `lib/share-settings.ts`; tests in `__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, and `e2e/share-settings.spec.ts`
+
+### Remember Settings
+- Speed, tone frequency, volume, receive speed, waveform, repeat, Farnsworth timing, and screen flash are saved in localStorage with keys such as `morse-speed`, `morse-waveform`, `morse-repeat`, and `morse-farnsworth-timing`
+- Saved values are checked on load: numbers are clamped to the allowed range, and invalid waveform or true/false values fall back to the defaults
+- Imported settings update the saved values, so they also persist after reload
+- Storage keys and normalizers are in `lib/saved-settings.ts`; tests in `__tests__/lib/saved-settings.test.ts` and `e2e/remember-settings.spec.ts`
 
 ### Clear Buttons on Input Fields
 - Clear button on the text-to-morse textarea, the Morse-to-text textarea, and each station profile field
