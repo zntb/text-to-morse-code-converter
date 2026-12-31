@@ -37,7 +37,7 @@ interface QsoSimulatorProps {
 
 const NORMAL_WPM = 15;
 const SLOW_WPM = 9;
-const TONE_HZ = 600;
+const TONE_HZ = 700;
 const VOLUME = 20;
 
 const STAGE_ORDER: QsoStage[] = ['answer-cq', 'exchange', 'sign-off'];

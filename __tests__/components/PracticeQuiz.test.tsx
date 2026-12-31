@@ -117,9 +117,9 @@ describe('PracticeQuiz', () => {
     expect(screen.getByText('20%')).toBeInTheDocument();
   });
 
-  it('shows initial frequency of 600 Hz', () => {
+  it('shows initial frequency of 700 Hz', () => {
     render(<PracticeQuiz />);
-    expect(screen.getByText('600 Hz')).toBeInTheDocument();
+    expect(screen.getByText('700 Hz')).toBeInTheDocument();
   });
 
   it('changes difficulty description when difficulty is clicked', () => {

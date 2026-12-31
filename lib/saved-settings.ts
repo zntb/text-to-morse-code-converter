@@ -18,7 +18,7 @@ export const SAVED_SETTINGS_KEYS = {
 /** Default values used when a saved setting is missing or invalid. */
 export const DEFAULT_SAVED_SETTINGS = {
   speed: 15,
-  frequency: 600,
+  frequency: 700,
   volume: 20,
   waveform: 'sine' as WaveformType,
   repeat: false,

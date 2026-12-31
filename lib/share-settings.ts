@@ -53,7 +53,7 @@ export type ParseShareResult =
 
 const DEFAULT_SHARED_SETTINGS: SharedAppSettings = {
   speed: 15,
-  frequency: 600,
+  frequency: 700,
   volume: 20,
   receiveWpm: DECODER_CONFIG.DEFAULT_WPM,
   waveform: 'sine',

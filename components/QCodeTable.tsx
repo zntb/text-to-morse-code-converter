@@ -28,7 +28,7 @@ import {
 } from '@/lib/ham-reference';
 
 const DEFAULT_SPEED = 15;
-const DEFAULT_FREQUENCY = 600;
+const DEFAULT_FREQUENCY = 700;
 const DEFAULT_VOLUME = 20;
 
 /** Reference table for Q-codes, CW abbreviations, and prosigns. Click an entry to hear it. */

@@ -127,7 +127,7 @@ export default function PracticeQuiz() {
   const [options, setOptions] = useState<string[]>([]);
   const [speed, setSpeed] = useState(15);
   const [volume, setVolume] = useState(20);
-  const [frequency, setFrequency] = useState(600);
+  const [frequency, setFrequency] = useState(700);
   const [storedKochUnlocked, setStoredKochUnlocked] = useLocalStorage<unknown>(
     'morse-koch-unlocked',
     KOCH_START_COUNT,

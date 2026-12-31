@@ -27,7 +27,7 @@ import {
   type KeyerInputMode,
 } from '@/lib/keyer';
 
-const TONE_HZ = 600;
+const TONE_HZ = 700;
 const VOLUME = 20;
 
 interface DecodedCharacter {

@@ -35,7 +35,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 ### 🎛️ Customization Options
 
 - **Adjustable Speed**: Control playback speed from 5 to 40 WPM (Words Per Minute), with quick buttons for 5, 12, 15, 20, 25, and 30 WPM
-- **Frequency Control**: Adjust tone frequency from 300 Hz to 1000 Hz
+- **Frequency Control**: Adjust tone frequency from 300 Hz to 1000 Hz (default 700 Hz, the common CW sidetone)
 - **Volume Control**: Adjustable audio volume (0-100%)
 - **Waveform Selection**: Choose between sine, square, sawtooth, and triangle wave tones
 - **Repeat Mode**: Continuous playback option for practice sessions

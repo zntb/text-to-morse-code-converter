@@ -218,6 +218,11 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Import rejects invalid JSON, non-object files, a missing or wrong version, files with no valid data, and files larger than 1 MB; settings are type-checked and clamped to allowed ranges
 - Helpers in `lib/share-settings.ts`; tests in `__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, and `e2e/share-settings.spec.ts`
 
+### Standard Sidetone Default
+- Default tone frequency is 700 Hz (the common CW sidetone) instead of 600 Hz
+- Applies to playback, reset, the Morse-to-text decoder, practice quiz, QSO simulator, keyer practice, contest drills, character reference playback, and Q-code table playback
+- Defaults in `lib/saved-settings.ts`, `lib/share-settings.ts`, and the related components; tests updated in `__tests__/lib/saved-settings.test.ts`, `__tests__/lib/share-settings.test.ts`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/PracticeQuiz.test.tsx`, and `e2e/share-settings.spec.ts`
+
 ### Quick Speed Buttons
 - 5, 12, 15, 20, 25, and 30 WPM shortcuts under the speed slider in Playback Settings (`components/ControlPanel.tsx`)
 - The button for the current speed is highlighted, and clicking a button sets the speed and saves it on this device

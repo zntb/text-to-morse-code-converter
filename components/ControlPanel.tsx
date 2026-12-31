@@ -320,7 +320,7 @@ export default function ControlPanel({
               setInputText('');
               setSpeed([15]);
               setRepeat(false);
-              setFrequency([600]);
+              setFrequency([700]);
               if (fileInputRef.current) fileInputRef.current.value = '';
             }}
             trigger={

@@ -71,7 +71,7 @@ export default function MorseToTextConverter({
   receiveWpm = DECODER_CONFIG.DEFAULT_WPM,
   onReceiveWpmChange,
   signalConfidence = 0,
-  decodeFrequency = 600,
+  decodeFrequency = 700,
   onDecodeFrequencyChange,
 }: MorseToTextConverterProps) {
   const confidence = Math.min(100, Math.max(0, signalConfidence));

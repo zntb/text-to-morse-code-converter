@@ -25,7 +25,7 @@ describe('SAVED_SETTINGS_KEYS', () => {
   it('provides defaults for every saved setting', () => {
     expect(DEFAULT_SAVED_SETTINGS).toEqual({
       speed: 15,
-      frequency: 600,
+      frequency: 700,
       volume: 20,
       waveform: 'sine',
       repeat: false,

@@ -147,7 +147,7 @@ describe('buildShareFile', () => {
     });
     expect(file.settings).toEqual({
       speed: 25,
-      frequency: 600,
+      frequency: 700,
       volume: 20,
       receiveWpm: 20,
       waveform: 'sine',

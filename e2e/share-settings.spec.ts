@@ -34,7 +34,7 @@ test.describe('Share Presets and Settings', () => {
     expect(Array.isArray(data.customPresets)).toBe(true);
     expect(data.settings).toEqual({
       speed: 15,
-      frequency: 600,
+      frequency: 700,
       volume: 20,
       receiveWpm: 20,
       waveform: 'sine',

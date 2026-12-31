@@ -42,7 +42,7 @@ export default function ContestDrills() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(15);
   const [volume, setVolume] = useState(20);
-  const [frequency, setFrequency] = useState(600);
+  const [frequency, setFrequency] = useState(700);
 
   const isPlayingRef = useRef(false);
   const { initAudioContext } = useAudioContext({ createAnalyser: true });

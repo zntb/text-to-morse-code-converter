@@ -53,7 +53,7 @@ export default function CharacterReferenceTable({
     () => CHARACTER_GROUPS.map(g => g.label),
   );
   const [speed] = useState(15);
-  const [frequency] = useState(600);
+  const [frequency] = useState(700);
   const [volume] = useState(20);
 
   const playbackAbortRef = useRef(false);

@@ -20,7 +20,7 @@ describe('ControlPanel', () => {
   const defaultProps = {
     speed: [15],
     setSpeed: jest.fn(),
-    frequency: [600],
+    frequency: [700],
     setFrequency: jest.fn(),
     volume: [50],
     setVolume: jest.fn(),
@@ -55,7 +55,7 @@ describe('ControlPanel', () => {
     it('shows Frequency slider with current value', () => {
       render(<ControlPanel {...defaultProps} />);
       expect(screen.getByText('Frequency')).toBeInTheDocument();
-      expect(screen.getByText('600 Hz')).toBeInTheDocument();
+      expect(screen.getByText('700 Hz')).toBeInTheDocument();
     });
 
     it('shows Volume slider with current value', () => {
