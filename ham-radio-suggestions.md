@@ -211,8 +211,8 @@ The pure helpers are in `lib/share-settings.ts`, with tests in `__tests__/lib/sh
 - **Standard sidetone default:** the app now uses 700 Hz as the default tone frequency in playback, practice, reference playback, and the decoder. Reset returns to 700 Hz. (Done)
 - **Decoded text while typing Morse:** the Morse Input box normalizes text as the user types: extra spaces collapse, `/` is spaced as a word gap, Unicode dots and dashes (`·`, `–`) become ASCII, and the decoded text updates on each change. (Done)
 - **WAV export options:** export now uses the selected waveform. Still open: repeat count, a short lead-in tone or delay for VOX, and sample rate choice (for example 44.1 kHz or 8 kHz).
-- **Progress and seek:** make the progress slider seek during playback. (Open)
-- **Mobile:** make touch targets larger, avoid hover-only playback in the character table (hover plays many characters as the pointer moves), and add a clear "play" button per cell. (Open)
+- **Progress and seek:** the progress slider now seeks. During playback, dragging or using the keyboard on the slider jumps to the chosen Morse position and continues playing from there. When stopped, the slider shows the chosen position in the output. (Done)
+- **Mobile:** Character Reference cells now have a clear **Play**/**Stop** button, and hovering no longer starts playback. Touch targets are larger: the character play buttons are 44 px high, and the search field and category toggles are taller on small screens. (Done)
 
 ---
 

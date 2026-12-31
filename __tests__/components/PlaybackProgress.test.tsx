@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import PlaybackProgress from '@/components/PlaybackProgress';
 
 describe('PlaybackProgress', () => {
@@ -76,5 +76,54 @@ describe('PlaybackProgress', () => {
       />,
     );
     expect(screen.getByText('2m 5s')).toBeInTheDocument();
+  });
+
+  describe('Seeking', () => {
+    it('calls onSeek with the position from the progress slider', () => {
+      const onSeek = jest.fn();
+      render(
+        <PlaybackProgress
+          {...defaultProps}
+          currentIndex={0}
+          totalLength={10}
+          onSeek={onSeek}
+        />,
+      );
+      const slider = screen.getByRole('slider', {
+        name: 'Playback progress',
+      });
+      fireEvent.keyDown(slider, { key: 'End' });
+      expect(onSeek).toHaveBeenCalledWith(9);
+    });
+
+    it('disables seeking when there is no Morse content', () => {
+      const onSeek = jest.fn();
+      render(
+        <PlaybackProgress
+          {...defaultProps}
+          currentIndex={null}
+          totalLength={0}
+          onSeek={onSeek}
+        />,
+      );
+      expect(
+        screen.getByRole('slider', { name: 'Playback progress' }),
+      ).toHaveAttribute('data-disabled');
+      expect(onSeek).not.toHaveBeenCalled();
+    });
+
+    it('does not call onSeek without a handler', () => {
+      render(
+        <PlaybackProgress
+          {...defaultProps}
+          currentIndex={0}
+          totalLength={10}
+        />,
+      );
+      const slider = screen.getByRole('slider', {
+        name: 'Playback progress',
+      });
+      expect(() => fireEvent.keyDown(slider, { key: 'End' })).not.toThrow();
+    });
   });
 });

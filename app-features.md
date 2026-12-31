@@ -219,6 +219,19 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Import rejects invalid JSON, non-object files, a missing or wrong version, files with no valid data, and files larger than 1 MB; settings are type-checked and clamped to allowed ranges
 - Helpers in `lib/share-settings.ts`; tests in `__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, and `e2e/share-settings.spec.ts`
 
+### Mobile Improvements
+- Character Reference cells have a clear **Play**/**Stop** button with an accessible name such as "Play A" and a pressed state
+- Hovering a character cell does not start playback; audio starts only from the Play button
+- Larger touch targets: character play buttons are 44 px high, and the search field and category toggles are taller on small screens
+- Tests in `__tests__/components/CharacterReferenceTable.test.tsx` and `e2e/character-reference.spec.ts`
+
+### Progress and Seek
+- The progress slider in `components/PlaybackProgress.tsx` seeks to a Morse position
+- During playback, seeking restarts audio from the chosen element and continues to the end (or repeats from the start when repeat is on)
+- When stopped, seeking highlights the chosen character in the output and updates the position count
+- The slider tracks drag position locally and seeks on release or keyboard commit; helper functions are in `lib/playback.ts` (`getSeekPosition`, `findMorseStartIndex`)
+- Tests in `__tests__/lib/playback.test.ts`, `__tests__/components/PlaybackProgress.test.tsx`, and `e2e/playback-controls.spec.ts`
+
 ### Standard Sidetone Default
 - Default tone frequency is 700 Hz (the common CW sidetone) instead of 600 Hz
 - Applies to playback, reset, the Morse-to-text decoder, practice quiz, QSO simulator, keyer practice, contest drills, character reference playback, and Q-code table playback

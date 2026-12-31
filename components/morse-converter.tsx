@@ -103,6 +103,7 @@ import {
   normalizeSavedBoolean,
   normalizeSavedWaveform,
 } from '@/lib/saved-settings';
+import { findMorseStartIndex } from '@/lib/playback';
 
 function readShareFileText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -1042,6 +1043,7 @@ export default function Converter() {
         elementGap: number;
       },
       abortSignal: AbortSignal,
+      startIndex = 0,
     ): Promise<number> => {
       const context = initAudioContext();
       if (!context) throw new Error('AudioContext not available');
@@ -1074,9 +1076,14 @@ export default function Converter() {
       const schedule: ScheduleEvent[] = [];
       let currentTime = context.currentTime + 0.05; // Small initial delay
 
+      const firstIndex = Math.max(
+        0,
+        Math.min(Math.floor(startIndex), morseString.length),
+      );
+
       // Calculate total duration first
       let totalDurationSeconds = 0;
-      for (let i = 0; i < morseString.length; i++) {
+      for (let i = firstIndex; i < morseString.length; i++) {
         const char = morseString[i];
         if (char === '.') {
           totalDurationSeconds += dotDuration + elementGap;
@@ -1090,7 +1097,7 @@ export default function Converter() {
       }
 
       // Build the schedule while calculating start times
-      for (let i = 0; i < morseString.length; i++) {
+      for (let i = firstIndex; i < morseString.length; i++) {
         const char = morseString[i];
         const currentTextIdx = morseToTextMapping[i] ?? null;
 
@@ -1158,7 +1165,7 @@ export default function Converter() {
       // Calculate tone start times
       const toneStartTimes: number[] = [];
       let toneTime = context.currentTime + 0.05;
-      for (let i = 0; i < morseString.length; i++) {
+      for (let i = firstIndex; i < morseString.length; i++) {
         const char = morseString[i];
         if (char === '.') {
           toneStartTimes.push(toneTime);
@@ -1175,7 +1182,7 @@ export default function Converter() {
 
       // Create and schedule oscillators
       let toneIndex = 0;
-      for (let i = 0; i < morseString.length; i++) {
+      for (let i = firstIndex; i < morseString.length; i++) {
         const char = morseString[i];
         if (char === '.' || char === '-') {
           const duration = char === '.' ? dotDuration : dashDuration;
@@ -1244,10 +1251,13 @@ export default function Converter() {
 
       const updateUI = () => {
         if (abortSignal.aborted || !isPlayingScheduled) {
-          setCurrentDotDashType(null);
-          setIsFlashing(false);
-          setHighlightIndex(null);
-          setCurrentTextIndex(null);
+          // Do not clear the UI if a newer playback run already started.
+          if (playbackAbortControllerRef.current?.signal === abortSignal) {
+            setCurrentDotDashType(null);
+            setIsFlashing(false);
+            setHighlightIndex(null);
+            setCurrentTextIndex(null);
+          }
           return;
         }
 
@@ -1367,6 +1377,121 @@ export default function Converter() {
     ],
   );
 
+  const startPlayback = useCallback(
+    async (startIndex = 0) => {
+      if (!morseCode.trim()) return;
+
+      // Stop any current run before this run starts.
+      playbackAbortControllerRef.current?.abort();
+      const controller = new AbortController();
+      playbackAbortControllerRef.current = controller;
+      const abortSignal = controller.signal;
+
+      setIsPlaying(true);
+      isPlayingRef.current = true;
+
+      const context = initAudioContext();
+
+      if (!context) {
+        playbackAbortControllerRef.current = null;
+        setIsPlaying(false);
+        isPlayingRef.current = false;
+        notifyError('Audio is not available in this browser.');
+        return;
+      }
+
+      try {
+        await context.resume();
+        if (
+          abortSignal.aborted ||
+          playbackAbortControllerRef.current !== controller
+        ) {
+          return;
+        }
+
+        const wpm = speed[0];
+
+        // Calculate timing based on whether Farnsworth timing is enabled
+        const timing = calculateTiming(wpm, useFarnsworthTiming);
+
+        // Track unique text characters played in this playback session
+        charactersPlayedThisRunRef.current = 0;
+        const uniqueCharsPlayed = new Set<number>();
+
+        // Count unique characters for stats
+        for (let i = startIndex; i < morseCode.length; i++) {
+          const textIdx = morseToTextMapping[i];
+          if (textIdx !== undefined && !uniqueCharsPlayed.has(textIdx)) {
+            uniqueCharsPlayed.add(textIdx);
+            charactersPlayedThisRunRef.current++;
+          }
+        }
+
+        // Use scheduled playback for smooth, precise audio.
+        // Repeat plays again after a short delay until stopped or aborted.
+        let keepPlaying = true;
+        let passStart = startIndex;
+        while (keepPlaying && !abortSignal.aborted && isPlayingRef.current) {
+          await playAllTonesScheduled(
+            morseCode,
+            timing,
+            abortSignal,
+            passStart,
+          );
+          passStart = 0;
+          if (repeat && !abortSignal.aborted && isPlayingRef.current) {
+            await sleep(TIMING_CONFIG.REPEAT_DELAY);
+          } else {
+            keepPlaying = false;
+          }
+        }
+      } catch (error) {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'name' in error &&
+          (error as { name: string }).name !== 'AbortError'
+        ) {
+          console.error('Playback error:', error);
+          notifyError('Playback failed. Please try again.');
+        }
+      } finally {
+        // Only the latest run may clean up shared playback state.
+        if (playbackAbortControllerRef.current === controller) {
+          playbackAbortControllerRef.current = null;
+
+          // Update session stats with characters played
+          setSessionStats(prev => ({
+            ...prev,
+            totalCharactersPlayed:
+              prev.totalCharactersPlayed +
+              (charactersPlayedThisRunRef.current || 0),
+          }));
+
+          // Reset the ref for next run
+          charactersPlayedThisRunRef.current = 0;
+
+          setIsPlaying(false);
+          isPlayingRef.current = false;
+          setHighlightIndex(null);
+          setCurrentTextIndex(null);
+          setCurrentDotDashType(null);
+          setIsFlashing(false);
+        }
+      }
+    },
+    [
+      morseCode,
+      speed,
+      repeat,
+      useFarnsworthTiming,
+      morseToTextMapping,
+      playAllTonesScheduled,
+      initAudioContext,
+      notifyError,
+    ],
+  );
+
   const playMorseCode = useCallback(async () => {
     if (isPlayingRef.current) {
       // Stop current playback
@@ -1380,94 +1505,28 @@ export default function Converter() {
       return;
     }
 
-    if (!morseCode.trim()) return;
+    await startPlayback(0);
+  }, [startPlayback]);
 
-    // Start new playback
-    setIsPlaying(true);
-    isPlayingRef.current = true;
-    playbackAbortControllerRef.current = new AbortController();
+  // Seek to a Morse position. During playback, continue from the new spot.
+  const handleSeek = useCallback(
+    (position: number) => {
+      const startIndex = findMorseStartIndex(morseCode, position);
+      if (startIndex < 0) return;
 
-    const abortSignal = playbackAbortControllerRef.current.signal;
-    const context = initAudioContext();
-
-    if (!context) {
-      setIsPlaying(false);
-      isPlayingRef.current = false;
-      notifyError('Audio is not available in this browser.');
-      return;
-    }
-
-    try {
-      await context.resume();
-
-      const wpm = speed[0];
-
-      // Calculate timing based on whether Farnsworth timing is enabled
-      const timing = calculateTiming(wpm, useFarnsworthTiming);
-
-      // Track unique text characters played in this playback session
-      charactersPlayedThisRunRef.current = 0;
-      const uniqueCharsPlayed = new Set<number>();
-
-      // Count unique characters for stats
-      for (let i = 0; i < morseCode.length; i++) {
-        const textIdx = morseToTextMapping[i];
-        if (textIdx !== undefined && !uniqueCharsPlayed.has(textIdx)) {
-          uniqueCharsPlayed.add(textIdx);
-          charactersPlayedThisRunRef.current++;
-        }
+      if (isPlayingRef.current) {
+        void startPlayback(startIndex);
+        return;
       }
 
-      // Use scheduled playback for smooth, precise audio.
-      // Repeat plays again after a short delay until stopped or aborted.
-      let keepPlaying = true;
-      while (keepPlaying && !abortSignal.aborted && isPlayingRef.current) {
-        await playAllTonesScheduled(morseCode, timing, abortSignal);
-        if (repeat && !abortSignal.aborted && isPlayingRef.current) {
-          await sleep(TIMING_CONFIG.REPEAT_DELAY);
-        } else {
-          keepPlaying = false;
-        }
-      }
-    } catch (error) {
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'name' in error &&
-        (error as { name: string }).name !== 'AbortError'
-      ) {
-        console.error('Playback error:', error);
-        notifyError('Playback failed. Please try again.');
-      }
-    } finally {
-      // Update session stats with characters played
-      setSessionStats(prev => ({
-        ...prev,
-        totalCharactersPlayed:
-          prev.totalCharactersPlayed +
-          (charactersPlayedThisRunRef.current || 0),
-      }));
-
-      // Reset the ref for next run
-      charactersPlayedThisRunRef.current = 0;
-
-      setIsPlaying(false);
-      isPlayingRef.current = false;
-      setHighlightIndex(null);
-      setCurrentTextIndex(null);
+      // Show the chosen position in the output when not playing.
+      setHighlightIndex(startIndex);
+      setCurrentTextIndex(morseToTextMapping[startIndex] ?? null);
       setCurrentDotDashType(null);
       setIsFlashing(false);
-    }
-  }, [
-    morseCode,
-    speed,
-    repeat,
-    useFarnsworthTiming,
-    morseToTextMapping,
-    playAllTonesScheduled,
-    initAudioContext,
-    notifyError,
-  ]);
+    },
+    [morseCode, morseToTextMapping, startPlayback],
+  );
 
   // --- File Operations (Enhanced error handling) ---
   const handleUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -2102,6 +2161,7 @@ export default function Converter() {
                 totalLength={morseCode.length}
                 speed={speed}
                 sessionStats={sessionStats}
+                onSeek={handleSeek}
               />
             </div>
           )}

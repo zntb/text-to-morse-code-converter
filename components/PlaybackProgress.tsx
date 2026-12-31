@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Slider } from '@/components/ui/slider';
 import { Timer, Zap, Clock } from 'lucide-react';
+import { getSeekPosition } from '@/lib/playback';
 
 interface PlaybackProgressProps {
   currentIndex: number | null;
@@ -22,11 +23,23 @@ export default function PlaybackProgress({
   sessionStats,
   onSeek,
 }: PlaybackProgressProps) {
+  // Remember the slider position while the user drags it.
+  const [dragSeek, setDragSeek] = useState<{
+    percent: number;
+    totalLength: number;
+  } | null>(null);
+
   // Calculate progress percentage
   const progress = useMemo(() => {
     if (totalLength === 0 || currentIndex === null) return 0;
-    return ((currentIndex + 1) / totalLength) * 100;
+    const value = ((currentIndex + 1) / totalLength) * 100;
+    return Math.min(100, Math.max(0, value));
   }, [currentIndex, totalLength]);
+
+  const shownProgress =
+    dragSeek && dragSeek.totalLength === totalLength
+      ? dragSeek.percent
+      : progress;
 
   // Calculate CPM (Characters Per Minute)
   // At WPM speed, each "word" is considered 5 characters (standard Paris standard)
@@ -48,11 +61,18 @@ export default function PlaybackProgress({
     return `${minutes}m ${remainingSeconds}s`;
   };
 
-  // Handle seek
-  const handleSeek = (value: number[]) => {
+  // Track the slider position while dragging.
+  const handleSeekChange = (value: number[]) => {
+    if (totalLength > 0) {
+      setDragSeek({ percent: value[0], totalLength });
+    }
+  };
+
+  // Seek when the user releases the slider or uses the keyboard.
+  const handleSeekCommit = (value: number[]) => {
+    setDragSeek(null);
     if (onSeek && totalLength > 0) {
-      const position = Math.floor((value[0] / 100) * totalLength);
-      onSeek(position);
+      onSeek(getSeekPosition(value[0], totalLength));
     }
   };
 
@@ -66,12 +86,17 @@ export default function PlaybackProgress({
             Progress
           </span>
           <span className='text-muted-foreground'>
-            {currentIndex !== null ? currentIndex + 1 : 0} / {totalLength}
+            {currentIndex !== null
+              ? Math.min(currentIndex + 1, totalLength)
+              : 0}{' '}
+            / {totalLength}
           </span>
         </div>
         <Slider
-          value={[progress]}
-          onValueChange={handleSeek}
+          aria-label='Playback progress'
+          value={[shownProgress]}
+          onValueChange={handleSeekChange}
+          onValueCommit={handleSeekCommit}
           max={100}
           step={0.1}
           disabled={totalLength === 0}

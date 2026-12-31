@@ -28,10 +28,8 @@ test.describe('Visual Regression', () => {
 
   test('character reference table expanded screenshot', async ({ page }) => {
     const refCard = page.locator('[data-slot="card"]').filter({ hasText: 'Character Reference' }).first();
-    // Wait for any character button to be visible (they have .font-mono span)
-    await expect(
-      refCard.locator('button').filter({ has: page.locator('.font-mono') }).first()
-    ).toBeVisible();
+    // Wait for any character cell to be visible.
+    await expect(refCard.locator('[data-character]').first()).toBeVisible();
     await expect(page).toHaveScreenshot('character-reference-expanded.png', {
       fullPage: true,
       maxDiffPixelRatio: 0.02,
@@ -42,9 +40,7 @@ test.describe('Visual Regression', () => {
     await page.getByPlaceholder('Search characters or morse code...').first().fill('A');
     const refCard = page.locator('[data-slot="card"]').filter({ hasText: 'Character Reference' }).first();
     // Wait for filtered result
-    await expect(
-      refCard.locator('button').filter({ has: page.locator('.font-mono') }).first()
-    ).toBeVisible();
+    await expect(refCard.locator('[data-character]').first()).toBeVisible();
     await expect(page).toHaveScreenshot('character-reference-search.png', {
       fullPage: true,
       maxDiffPixelRatio: 0.02,

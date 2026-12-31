@@ -115,7 +115,7 @@ describe('CharacterReferenceTable', () => {
 
     it('shows Morse code for characters', () => {
       // 'A' has morse code '.-'
-      const aCell = screen.getByText('A').closest('button');
+      const aCell = screen.getByText('A').closest('[data-character]');
       expect(aCell).toBeInTheDocument();
       expect(aCell?.querySelector('.font-mono')?.textContent).toBe('.-');
     });
@@ -156,7 +156,21 @@ describe('CharacterReferenceTable', () => {
 
     it('shows the description text', () => {
       expect(
-        screen.getByText('Hover over or tap any character to hear its morse code'),
+        screen.getByText(
+          'Tap or click the Play button on any character to hear its morse code.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('shows a clear Play button for each character', () => {
+      expect(
+        screen.getByRole('button', { name: 'Play A' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Play Z' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Play 1' }),
       ).toBeInTheDocument();
     });
   });
@@ -194,28 +208,34 @@ describe('CharacterReferenceTable', () => {
   });
 
   describe('Character playback', () => {
-    it('calls AudioContext when character is clicked', () => {
+    it('calls AudioContext when the Play button for a character is clicked', () => {
       render(<CharacterReferenceTable startExpanded={true} />);
 
-      const aButton = screen.getByText('A').closest('button');
-      expect(aButton).toBeInTheDocument();
-
-      if (aButton) {
-        fireEvent.click(aButton);
-        expect(mockAudioContextConstructor).toHaveBeenCalled();
-      }
+      fireEvent.click(screen.getByRole('button', { name: 'Play A' }));
+      expect(mockAudioContextConstructor).toHaveBeenCalled();
     });
 
-    it('triggers AudioContext on mouseEnter', () => {
+    it('does not play just because the pointer moves over a cell', () => {
       render(<CharacterReferenceTable startExpanded={true} />);
 
-      const bButton = screen.getByText('B').closest('button');
-      expect(bButton).toBeInTheDocument();
+      const bCell = screen
+        .getByText('B')
+        .closest('[data-character]') as HTMLElement;
+      fireEvent.mouseEnter(bCell);
+      fireEvent.mouseOver(bCell);
+      expect(mockAudioContextConstructor).not.toHaveBeenCalled();
+    });
 
-      if (bButton) {
-        fireEvent.mouseEnter(bButton);
-        expect(mockAudioContextConstructor).toHaveBeenCalled();
-      }
+    it('shows a Stop button while the character is playing', () => {
+      render(<CharacterReferenceTable startExpanded={true} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Play A' }));
+      const stopButton = screen.getByRole('button', { name: 'Stop A' });
+      expect(stopButton).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(stopButton);
+      expect(
+        screen.getByRole('button', { name: 'Play A' }),
+      ).toHaveAttribute('aria-pressed', 'false');
     });
   });
 
@@ -224,7 +244,7 @@ describe('CharacterReferenceTable', () => {
       render(<CharacterReferenceTable startExpanded={true} />);
 
       expect(screen.getByText('Z')).toBeInTheDocument();
-      const zCell = screen.getByText('Z').closest('button');
+      const zCell = screen.getByText('Z').closest('[data-character]');
       expect(zCell?.querySelector('.font-mono')?.textContent).toBe('--..');
     });
   });

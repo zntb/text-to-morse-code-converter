@@ -132,15 +132,7 @@ export default function CharacterReferenceTable({
     [playingCharacter, speed, handlePlayTone, initAudioContext],
   );
 
-  // Handle mouse enter for audio preview
-  const handleMouseEnter = useCallback(
-    (character: string) => {
-      playCharacterMorse(character);
-    },
-    [playCharacterMorse],
-  );
-
-  // Handle click for audio preview (mobile)
+  // Handle the play/stop button for each character
   const handleClick = useCallback(
     (character: string) => {
       if (playingCharacter === character) {
@@ -210,7 +202,8 @@ export default function CharacterReferenceTable({
       {isExpanded && (
         <>
           <CardDescription className='px-6 pb-2'>
-            Hover over or tap any character to hear its morse code
+            Tap or click the Play button on any character to hear its morse
+            code.
           </CardDescription>
 
           <CardContent>
@@ -222,7 +215,7 @@ export default function CharacterReferenceTable({
                 placeholder='Search characters or morse code...'
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className='pl-9'
+                className='h-11 pl-9 sm:h-9'
               />
             </div>
 
@@ -238,7 +231,7 @@ export default function CharacterReferenceTable({
                   }
                   size='sm'
                   onClick={() => toggleCategory(group.label)}
-                  className='text-xs'
+                  className='h-11 text-xs sm:h-9'
                 >
                   {group.label}
                 </Button>
@@ -247,7 +240,7 @@ export default function CharacterReferenceTable({
                 variant='outline'
                 size='sm'
                 onClick={toggleExpandAll}
-                className='text-xs'
+                className='h-11 text-xs sm:h-9'
               >
                 {activeCategories.length === CHARACTER_GROUPS.length
                   ? 'Collapse All'
@@ -281,34 +274,42 @@ export default function CharacterReferenceTable({
                         const isPlaying = playingCharacter === character;
 
                         return (
-                          <Button
+                          <div
                             key={character}
-                            variant='outline'
-                            size='sm'
-                            className={`h-auto py-2 px-3 flex flex-col items-center justify-center gap-1 transition-all ${
+                            data-character={character}
+                            className={`flex min-h-24 flex-col items-center justify-center gap-1 rounded-md border bg-background px-2 py-3 transition-all ${
                               isPlaying
-                                ? 'bg-primary/20 border-primary ring-2 ring-primary'
-                                : 'hover:bg-primary/10 hover:border-primary/50'
+                                ? 'border-primary bg-primary/10 ring-2 ring-primary'
+                                : 'hover:border-primary/50'
                             }`}
-                            onMouseEnter={() => handleMouseEnter(character)}
-                            onClick={() => handleClick(character)}
                           >
-                            <span className='text-lg font-bold'>
+                            <span className='text-xl font-bold'>
                               {character}
                             </span>
                             <span className='text-xs text-muted-foreground font-mono'>
                               {morse || '-'}
                             </span>
-                            <div className='mt-1'>
+                            <Button
+                              type='button'
+                              variant={isPlaying ? 'default' : 'outline'}
+                              size='sm'
+                              aria-label={
+                                isPlaying
+                                  ? `Stop ${character}`
+                                  : `Play ${character}`
+                              }
+                              aria-pressed={isPlaying}
+                              onClick={() => handleClick(character)}
+                              className='mt-1 h-11 min-w-16 gap-1.5 px-3 text-xs'
+                            >
                               <Volume2
-                                className={`h-3 w-3 ${
-                                  isPlaying
-                                    ? 'text-primary animate-pulse'
-                                    : 'text-muted-foreground/50'
+                                className={`h-4 w-4 ${
+                                  isPlaying ? 'animate-pulse' : ''
                                 }`}
                               />
-                            </div>
-                          </Button>
+                              {isPlaying ? 'Stop' : 'Play'}
+                            </Button>
+                          </div>
                         );
                       })}
                     </div>

@@ -50,7 +50,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **LED Indicator**: Visual indicator that lights up blue for dots and orange for dashes during playback
 - **Safe Screen Flash**: Flash is limited to 3 per second, turns off at normal speeds, and respects reduced-motion settings. You can turn it off in settings.
 - **Auto-scrolling**: Automatic scrolling to keep current character in view
-- **Playback Progress**: Progress bar showing current position in the playback
+- **Playback Progress**: Progress bar showing current position in the playback. Drag the progress slider or use its keyboard controls to seek, including during playback
 - **File Operations**:
   - Upload `.txt` files for conversion
   - Export conversion results as text files
@@ -92,7 +92,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **Paddle and Straight-Key Practice**: Use `Z`/`X` (or the left/right arrow keys) as iambic paddles, or hold Space as a straight key. See the decoded characters, check element and gap timing, and highlight timing errors. Includes iambic Mode A/B and a dit/dah memory toggle.
 - **Callsign and Contest Drills**: Copy common and DX callsigns, similar-sounding calls, RST reports, and contest exchanges from Morse audio. Type what you hear, get part-level hints for wrong answers, and track your weakest items.
 - **Character Reference Table**: Expandable Morse code cheat sheet with searchable alphabet/number table
-- **Audio Playback on Hover/Tap**: Hear each character's Morse code in the reference table
+- **Character Play Buttons**: Tap or click the Play button in a character cell to hear its Morse code. Hovering does not start playback, and touch targets are larger on mobile
 - **Preset Messages**: Quick-access buttons for common amateur radio messages:
   - SOS (... --- ...)
   - MAYDAY
