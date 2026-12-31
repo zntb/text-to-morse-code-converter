@@ -75,6 +75,40 @@ describe('ControlPanel', () => {
     });
   });
 
+  describe('Quick speed buttons', () => {
+    it('shows 5, 12, 15, 20, 25, and 30 WPM buttons', () => {
+      render(<ControlPanel {...defaultProps} />);
+      const group = screen.getByRole('group', {
+        name: 'Quick speed buttons',
+      });
+      expect(group).toBeInTheDocument();
+      for (const wpm of [5, 12, 15, 20, 25, 30]) {
+        expect(
+          screen.getByRole('button', { name: `Set speed to ${wpm} WPM` }),
+        ).toBeInTheDocument();
+      }
+    });
+
+    it('calls setSpeed with the clicked speed', () => {
+      const setSpeed = jest.fn();
+      render(<ControlPanel {...defaultProps} setSpeed={setSpeed} />);
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Set speed to 20 WPM' }),
+      );
+      expect(setSpeed).toHaveBeenCalledWith([20]);
+    });
+
+    it('marks the current speed button as pressed', () => {
+      render(<ControlPanel {...defaultProps} speed={[15]} />);
+      expect(
+        screen.getByRole('button', { name: 'Set speed to 15 WPM' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(
+        screen.getByRole('button', { name: 'Set speed to 20 WPM' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
+
   describe('Waveform selection', () => {
     it('shows Waveform label with current type displayed', () => {
       render(<ControlPanel {...defaultProps} />);

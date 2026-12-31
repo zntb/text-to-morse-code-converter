@@ -218,6 +218,11 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Import rejects invalid JSON, non-object files, a missing or wrong version, files with no valid data, and files larger than 1 MB; settings are type-checked and clamped to allowed ranges
 - Helpers in `lib/share-settings.ts`; tests in `__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, and `e2e/share-settings.spec.ts`
 
+### Quick Speed Buttons
+- 5, 12, 15, 20, 25, and 30 WPM shortcuts under the speed slider in Playback Settings (`components/ControlPanel.tsx`)
+- The button for the current speed is highlighted, and clicking a button sets the speed and saves it on this device
+- Speed list in `lib/constants.ts` (`QUICK_SPEED_WPM`); tests in `__tests__/components/ControlPanel.test.tsx` and `e2e/remember-settings.spec.ts`
+
 ### Remember Settings
 - Speed, tone frequency, volume, receive speed, waveform, repeat, Farnsworth timing, and screen flash are saved in localStorage with keys such as `morse-speed`, `morse-waveform`, `morse-repeat`, and `morse-farnsworth-timing`
 - Saved values are checked on load: numbers are clamped to the allowed range, and invalid waveform or true/false values fall back to the defaults

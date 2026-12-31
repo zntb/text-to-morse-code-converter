@@ -206,7 +206,7 @@ The pure helpers are in `lib/share-settings.ts`, with tests in `__tests__/lib/sh
 ## 4. User Experience Improvements
 
 - **Remember settings:** speed, tone, volume, waveform, repeat, Farnsworth timing, receive speed, and screen flash are saved on this device and restored on reload. Stored values are validated and clamped, and invalid entries fall back to the defaults. (Done)
-- **Quick speed buttons:** add 5, 12, 15, 20, 25, and 30 WPM shortcuts next to the slider. (Open)
+- **Quick speed buttons:** 5, 12, 15, 20, 25, and 30 WPM buttons sit next to the speed slider. The current speed button is highlighted, and the chosen speed is saved on this device. (Done)
 - **Standard sidetone default:** the common CW sidetone is around 700 Hz. Use it as the default instead of 600 Hz. (Open)
 - **Decoded text while typing Morse:** normalize input as the user types (collapse extra spaces, accept `/` as a word gap, accept `·` and `–`). (Open)
 - **WAV export options:** export now uses the selected waveform. Still open: repeat count, a short lead-in tone or delay for VOX, and sample rate choice (for example 44.1 kHz or 8 kHz).
@@ -314,6 +314,6 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
 | 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (some forgiving decoder input remains) |
 | 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator (done), keyboard keyer (done), callsign and contest drills (done) | Mostly done (noise/fading remains) |
-| 4. Polish | Audio file decode, settings persistence (done), preset import/export (done), band-plan helper | Done |
+| 4. Polish | Audio file decode, quick speed buttons (done), settings persistence (done), preset import/export (done), band-plan helper | Done |
 
 Start with the forgiving decoder input work in Phase 2. In Phase 3, only the noise and fading practice work remains.

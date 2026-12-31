@@ -35,6 +35,18 @@ test.describe('Remember settings', () => {
     await expect(page.getByText('square').first()).toBeVisible();
   });
 
+  test('quick speed buttons set and save the speed', async ({ page }) => {
+    await page
+      .getByRole('button', { name: 'Set speed to 20 WPM' })
+      .first()
+      .click();
+
+    await expect(page.getByText('20 WPM').first()).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('morse-speed'))).toBe(
+      '[20]',
+    );
+  });
+
   test('falls back to defaults for invalid saved values', async ({ page }) => {
     await page.evaluate(() => {
       localStorage.setItem('morse-waveform', JSON.stringify('noise'));

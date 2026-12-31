@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import AudioSlider from './AudioSlider';
-import { AUDIO_SLIDER_CONFIG } from '@/lib/constants';
+import { AUDIO_SLIDER_CONFIG, QUICK_SPEED_WPM } from '@/lib/constants';
 import {
   Play,
   Square,
@@ -148,19 +148,43 @@ export default function ControlPanel({
       <div
         className={isBottomSheet ? 'grid gap-6' : 'grid gap-6 sm:grid-cols-3'}
       >
-        <AudioSlider
-          id='speed-slider'
-          label={AUDIO_SLIDER_CONFIG.speed.label}
-          value={speed}
-          onValueChange={setSpeed}
-          min={AUDIO_SLIDER_CONFIG.speed.min}
-          max={AUDIO_SLIDER_CONFIG.speed.max}
-          step={AUDIO_SLIDER_CONFIG.speed.step}
-          unit={AUDIO_SLIDER_CONFIG.speed.unit}
-          minLabel='Slow'
-          maxLabel='Fast'
-          isBottomSheet={isBottomSheet}
-        />
+        <div className={isBottomSheet ? 'space-y-4' : 'space-y-3'}>
+          <AudioSlider
+            id='speed-slider'
+            label={AUDIO_SLIDER_CONFIG.speed.label}
+            value={speed}
+            onValueChange={setSpeed}
+            min={AUDIO_SLIDER_CONFIG.speed.min}
+            max={AUDIO_SLIDER_CONFIG.speed.max}
+            step={AUDIO_SLIDER_CONFIG.speed.step}
+            unit={AUDIO_SLIDER_CONFIG.speed.unit}
+            minLabel='Slow'
+            maxLabel='Fast'
+            isBottomSheet={isBottomSheet}
+          />
+          <div
+            role='group'
+            aria-label='Quick speed buttons'
+            className='flex flex-wrap gap-1'
+          >
+            {QUICK_SPEED_WPM.map(wpm => (
+              <Button
+                key={wpm}
+                type='button'
+                variant={speed[0] === wpm ? 'default' : 'outline'}
+                size={isBottomSheet ? 'default' : 'sm'}
+                aria-label={`Set speed to ${wpm} WPM`}
+                aria-pressed={speed[0] === wpm}
+                onClick={() => setSpeed([wpm])}
+                className={`flex-1 text-xs ${
+                  isBottomSheet ? 'h-10' : 'h-8'
+                }`}
+              >
+                {wpm}
+              </Button>
+            ))}
+          </div>
+        </div>
 
         <AudioSlider
           id='freq-slider'

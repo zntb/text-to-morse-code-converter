@@ -22,6 +22,9 @@ export const AUDIO_SLIDER_CONFIG = {
   volume: { min: 0, max: 100, step: 1, unit: '%', label: 'Volume' },
 } as const;
 
+/** Common CW speeds offered as quick buttons next to the speed slider. */
+export const QUICK_SPEED_WPM = [5, 12, 15, 20, 25, 30] as const;
+
 /**
  * Get the output gain for a volume value.
  * The value is clamped between 0 and AUDIO_CONFIG.MAX_GAIN for hearing safety.
