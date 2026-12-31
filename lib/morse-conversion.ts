@@ -3,6 +3,9 @@ import { MORSE_CODE_MAP, PROSIGN_MAP, TEXT_TO_MORSE_MAP } from '@/morse-code-dat
 /** Marker used in Morse output for a character that cannot be sent. */
 export const UNSUPPORTED_CHAR = '?';
 
+/** Marker used in decoded text for a Morse code with no character. */
+export const INVALID_MORSE_MARKER = '[?]';
+
 /** Matches a prosign tag such as <AR> or <SK> at the start of a string. */
 const PROSIGN_TAG_PATTERN = /^<([A-Z]+)>/;
 
@@ -125,6 +128,14 @@ export function getUnsupportedCharacters(text: string): string[] {
   return Array.from(unsupported);
 }
 
+/** Convert Unicode dot/dash forms and copied-audio "|" gaps to ASCII. */
+function normalizeMorseSymbols(morse: string): string {
+  return morse
+    .replace(/[·•∙⋅．]/g, '.')
+    .replace(/[–—−‐‑‒―－]/g, '-')
+    .replace(/\s*\|\s*/g, ' ');
+}
+
 /**
  * Normalize Morse text before decoding.
  *
@@ -133,45 +144,148 @@ export function getUnsupportedCharacters(text: string): string[] {
  * copied audio-symbol format. Extra whitespace is collapsed to one space.
  */
 export function normalizeMorseText(morse: string): string {
-  return morse
-    .replace(/[·•∙⋅．]/g, '.')
-    .replace(/[–—−‐‑‒―－]/g, '-')
-    .replace(/\|/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return normalizeMorseSymbols(morse).replace(/\s+/g, ' ').trim();
 }
 
 /**
  * Normalize Morse text while the user types.
  * Converts Unicode dots and dashes to ASCII, turns "|" gaps into spaces,
- * puts spaces around "/" word gaps, collapses extra spaces, and trims the
- * start. One trailing space is kept so the user can start the next group.
+ * turns two or more spaces (or a newline) into a "/" word gap, puts spaces
+ * around "/" word gaps, and collapses extra spaces. One trailing space is
+ * kept so the user can start the next group.
  */
 export function normalizeMorseInput(morse: string): string {
   const hasTrailingSpace = /\s$/.test(morse);
-  const normalized = normalizeMorseText(morse)
+  const normalized = normalizeMorseSymbols(morse)
+    .replace(/\r\n|\r|\n/g, '  ')
+    .replace(/\t/g, ' ')
+    .replace(/^\s+/, '')
     .replace(/\s*\/\s*/g, ' / ')
-    .replace(/\s+/g, ' ')
+    .replace(/ {2,}/g, ' / ')
+    .replace(/ +/g, ' ')
     .trim();
   if (!normalized) return '';
   return hasTrailingSpace ? `${normalized} ` : normalized;
 }
 
+export interface MorseDecodeToken {
+  /** Morse code group, for example "..." or "........". */
+  code: string;
+  /** Decoded character, or null when the code has no mapping. */
+  character: string | null;
+  /** True when the code has no character mapping. */
+  invalid: boolean;
+  /** True when this token starts a new word. */
+  wordStart: boolean;
+}
+
+export interface InvalidMorseToken {
+  /** The invalid Morse code group. */
+  code: string;
+  /** Reversed code when it is a valid code, otherwise null. */
+  reversedCode: string | null;
+  /** Character for the reversed code, otherwise null. */
+  reversedCharacter: string | null;
+}
+
+/**
+ * Split Morse input into tokens and decode each one.
+ * Single spaces and "|" are letter gaps; two or more spaces, newlines, and
+ * "/" are word gaps.
+ */
+export function parseMorseTokens(morse: string): MorseDecodeToken[] {
+  const source = normalizeMorseSymbols(morse);
+  const tokens: MorseDecodeToken[] = [];
+  let code = '';
+  let pendingGap: 'none' | 'letter' | 'word' = 'none';
+  let nextWordStart = false;
+
+  const commit = () => {
+    if (!code) return;
+    const character = TEXT_TO_MORSE_MAP[code];
+    tokens.push({
+      code,
+      character: character ?? null,
+      invalid: character === undefined,
+      wordStart: nextWordStart && tokens.length > 0,
+    });
+    code = '';
+    nextWordStart = false;
+  };
+
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '.' || ch === '-') {
+      if (!code) {
+        nextWordStart = pendingGap === 'word';
+        pendingGap = 'none';
+      }
+      code += ch;
+    } else if (ch === '/') {
+      commit();
+      pendingGap = 'word';
+    } else if (/\s/.test(ch)) {
+      let end = i;
+      let hasNewline = false;
+      while (end < source.length && /\s/.test(source[end])) {
+        if (source[end] === '\n' || source[end] === '\r') hasNewline = true;
+        end++;
+      }
+      const runLength = end - i;
+      commit();
+      if (runLength >= 2 || hasNewline) {
+        pendingGap = 'word';
+      } else if (pendingGap !== 'word') {
+        pendingGap = 'letter';
+      }
+      i = end - 1;
+    }
+  }
+
+  commit();
+  return tokens;
+}
+
+/** List invalid Morse codes and note if the reversed code is valid. */
+export function getInvalidMorseTokens(morse: string): InvalidMorseToken[] {
+  const seen = new Set<string>();
+  const invalid: InvalidMorseToken[] = [];
+
+  for (const token of parseMorseTokens(morse)) {
+    if (!token.invalid || seen.has(token.code)) continue;
+    seen.add(token.code);
+
+    const reversedCode = token.code.split('').reverse().join('');
+    const reversedCharacter =
+      reversedCode !== token.code
+        ? TEXT_TO_MORSE_MAP[reversedCode] ?? null
+        : null;
+
+    invalid.push({
+      code: token.code,
+      reversedCode: reversedCharacter ? reversedCode : null,
+      reversedCharacter,
+    });
+  }
+
+  return invalid;
+}
+
 /**
  * Convert Morse code back to text.
  * Accepts ASCII or Unicode dots and dashes separated by spaces, "|" letter
- * gaps from the copied audio-symbol format, and "/" (with or without spaces)
- * for word gaps.
+ * gaps from the copied audio-symbol format, "/" word gaps with or without
+ * spaces, and two or more spaces (or newlines) as word gaps. Unknown codes
+ * display INVALID_MORSE_MARKER instead of a bare question mark.
  */
 export function convertToText(morse: string): string {
-  const normalized = normalizeMorseText(morse);
-  if (!normalized) return '';
+  const tokens = parseMorseTokens(morse);
+  if (tokens.length === 0) return '';
 
-  const words = normalized.split(/\s*\/\s*/).filter(Boolean);
-  return words
-    .map(word => {
-      const letters = word.split(' ');
-      return letters.map(code => TEXT_TO_MORSE_MAP[code] || '?').join('');
+  return tokens
+    .map((token, index) => {
+      const prefix = token.wordStart && index > 0 ? ' ' : '';
+      return `${prefix}${token.invalid ? INVALID_MORSE_MARKER : token.character}`;
     })
-    .join(' ');
+    .join('');
 }

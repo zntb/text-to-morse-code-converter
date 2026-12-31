@@ -24,6 +24,7 @@ import { Volume2, Settings2, Smartphone } from 'lucide-react';
 import {
   buildMorse,
   convertToText,
+  getInvalidMorseTokens,
   getUnsupportedCharacters,
 } from '@/lib/morse-conversion';
 
@@ -489,6 +490,10 @@ export default function Converter() {
   // --- Morse Code Conversion ---
   // Uses imported pure functions from lib/morse-conversion.ts
   const decodedText = useMemo(() => convertToText(morseInput), [morseInput]);
+  const invalidMorseTokens = useMemo(
+    () => getInvalidMorseTokens(morseInput),
+    [morseInput],
+  );
 
   // --- Enumerate Audio Devices ---
   // Never asks for microphone access unless requirePermission is true.
@@ -2080,6 +2085,7 @@ export default function Converter() {
               morseInput={morseInput}
               setMorseInput={setMorseInput}
               decodedText={decodedText}
+              invalidMorseTokens={invalidMorseTokens}
               audioDevices={audioDevices}
               selectedDeviceId={selectedDeviceId}
               setSelectedDeviceId={setSelectedDeviceId}

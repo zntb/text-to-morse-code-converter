@@ -179,9 +179,10 @@ Prosigns play as one continuous character. They do not use normal letter spacing
 - **Copy formats:** `components/MorseOutputDisplay.tsx` has **Copy as dots/dashes (.-)** for the standard Morse text and **Copy as audio (· —)** for the Unicode symbol text with `|` letter gaps.
 - **Unicode dots and dashes in the decoder:** `convertToText` (through `normalizeMorseText` in `lib/morse-conversion.ts`) now accepts pasted Unicode dots (`·`, `•`, `∙`, `⋅`, `．`) and dashes (`–`, `—`, `−`, `‐`, `‑`, `‒`, `―`, `－`) as well as ASCII `.` and `-`.
 - **Copied audio format:** `|` letter gaps from the copied audio format are treated as spaces, so `··· | ——— | ···` decodes to `SOS` and `··· | ——— | ··· | / | -...` decodes to `SOS B`.
-- **Word gaps:** `/` works with or without spaces around it, and extra whitespace still collapses.
+- **Word gaps:** `/` works with or without spaces around it. Two or more spaces or a newline also make a word gap, so `...   ---` decodes to `S O`.
 - **Input help:** the Morse Input placeholder and hint in `components/MorseToTextConverter.tsx` show the Unicode example (`··· ——— ···`) and mention the copied audio symbols with `|` gaps.
-- **Live input normalization:** while the user types in the Morse Input box, Unicode dots and dashes become ASCII `.` and `-`, `|` gaps become spaces, extra spaces collapse to one, `/` gets spaces around it as a word gap, and one trailing space is kept so the next group can be typed (`normalizeMorseInput` in `lib/morse-conversion.ts`).
+- **Live input normalization:** while the user types in the Morse Input box, Unicode dots and dashes become ASCII `.` and `-`, `|` gaps become spaces, two or more spaces become `/` word gaps, `/` gets spaces around it, and one trailing space is kept so the next group can be typed (`normalizeMorseInput` in `lib/morse-conversion.ts`).
+- **Invalid codes:** a code with no character shows `[?]` instead of a bare `?`, and the Decoded Text card lists the invalid tokens so the user can fix them. If the reversed code is valid, the list shows that hint too (`getInvalidMorseTokens`, `parseMorseTokens` in `lib/morse-conversion.ts`).
 
 Tests are in `__tests__/lib/morse-conversion.test.ts` and `__tests__/components/MorseToTextConverter.test.tsx`.
 
@@ -209,7 +210,7 @@ The pure helpers are in `lib/share-settings.ts`, with tests in `__tests__/lib/sh
 - **Remember settings:** speed, tone, volume, waveform, repeat, Farnsworth timing, receive speed, and screen flash are saved on this device and restored on reload. Stored values are validated and clamped, and invalid entries fall back to the defaults. (Done)
 - **Quick speed buttons:** 5, 12, 15, 20, 25, and 30 WPM buttons sit next to the speed slider. The current speed button is highlighted, and the chosen speed is saved on this device. (Done)
 - **Standard sidetone default:** the app now uses 700 Hz as the default tone frequency in playback, practice, reference playback, and the decoder. Reset returns to 700 Hz. (Done)
-- **Decoded text while typing Morse:** the Morse Input box normalizes text as the user types: extra spaces collapse, `/` is spaced as a word gap, Unicode dots and dashes (`·`, `–`) become ASCII, and the decoded text updates on each change. (Done)
+- **Decoded text while typing Morse:** the Morse Input box normalizes text as the user types: two or more spaces become `/` word gaps, `/` is spaced as a word gap, Unicode dots and dashes (`·`, `–`) become ASCII, and the decoded text updates on each change. (Done)
 - **WAV export options:** export uses the selected waveform and has a **WAV Export Options** section in Playback Settings: repeat count (1–10), a VOX lead-in (none, 0.3 s silence, or 0.3 s tone), and a sample rate (44.1 kHz or 8 kHz). (Done)
 - **Progress and seek:** the progress slider now seeks. During playback, dragging or using the keyboard on the slider jumps to the chosen Morse position and continues playing from there. When stopped, the slider shows the chosen position in the output. (Done)
 - **Mobile:** Character Reference cells now have a clear **Play**/**Stop** button, and hovering no longer starts playback. Touch targets are larger: the character play buttons are 44 px high, and the search field and category toggles are taller on small screens. (Done)
@@ -250,14 +251,13 @@ The pure helpers are in `lib/share-settings.ts`, with tests in `__tests__/lib/sh
 - Whitespace (including newlines and tabs) is treated as a word gap.
 - Unsupported characters do not play as tones in playback or WAV export.
 
-### 5.7 Make the decoder input forgiving — Partial
-`convertToText` now accepts Unicode dots and dashes (`·`, `•`, `–`, `—`, and other forms), `|` letter gaps from the copied audio-symbol format, and `/` word gaps with or without spaces (see 3.3). Unknown code still returns `?`.
+### 5.7 Make the decoder input forgiving — Done
+`convertToText` accepts Unicode dots and dashes (`·`, `•`, `–`, `—`, and other forms), `|` letter gaps from the copied audio-symbol format, `/` word gaps with or without spaces, and two or more spaces or newlines as word gaps (see 3.3).
 
-Still open:
-
-- Accept multiple spaces as word gaps (without a slash).
-- Show the invalid tokens so the user can fix them.
-- Add a "reversed" or invalid-code indicator instead of a bare `?`.
+- Multiple spaces as word gaps: `...   ---` decodes to `S O`; a single space stays a letter gap, so `... ---` decodes to `SO`.
+- Invalid tokens: codes with no character show `[?]` instead of a bare `?` (a real question mark is still `..--..`).
+- Fix-it list: the Decoded Text card shows a warning with the invalid tokens. If the reversed code is a valid code, the warning includes that hint.
+- Live typing: the Morse Input box converts two or more spaces to `/` word gaps as the user types.
 
 ### 5.8 Protect against long input and crashes — Open
 `playAllTonesScheduled` creates one oscillator and gain node for every element up front. A long text at low WPM creates thousands of nodes and can freeze the tab.
@@ -300,7 +300,7 @@ Added tests for:
 - QSO simulator data, messages, answer checks, hints, and the full contact flow (`__tests__/lib/qso-simulator.test.ts`, `__tests__/components/QsoSimulator.test.tsx`).
 - Keyer timing classification, gap checks, scoring, iambic mode A/B and memory decisions, straight-key input, and paddle input (`__tests__/lib/keyer.test.ts`, `__tests__/components/KeyerPractice.test.tsx`).
 - Callsign and contest drill generators, answer checks, hints, and the drill flow (`__tests__/lib/contest-drills.test.ts`, `__tests__/components/ContestDrills.test.tsx`).
-- Unicode dots/dashes, copied audio-symbol format with `|` gaps, and flexible `/` word gaps in the decoder (`__tests__/lib/morse-conversion.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`).
+- Unicode dots/dashes, copied audio-symbol format with `|` gaps, flexible `/` and multiple-space word gaps, invalid-token listing, reversed-code hints, and live input normalization (`__tests__/lib/morse-conversion.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`, `e2e/morse-to-text.spec.ts`).
 - Shareable preset/settings JSON export, validation, import, summary messages, and the full export/import flow (`__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `e2e/share-settings.spec.ts`).
 - Saved settings storage keys, waveform and boolean validation, and reload persistence for waveform, repeat, and Farnsworth timing (`__tests__/lib/saved-settings.test.ts`, `e2e/remember-settings.spec.ts`).
 - WAV export options, schedule building for repeats and lead-in, and the exported WAV file header checks (`__tests__/lib/wav-export.test.ts`, `__tests__/components/ControlPanel.test.tsx`, `e2e/wav-export.spec.ts`).
@@ -314,8 +314,8 @@ Still open: end-to-end checks for microphone permission denied, upload too large
 | Phase | Items | Status |
 | --- | --- | --- |
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
-| 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Mostly done (some forgiving decoder input remains) |
+| 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Done |
 | 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator (done), keyboard keyer (done), callsign and contest drills (done) | Mostly done (noise/fading remains) |
 | 4. Polish | Audio file decode, quick speed buttons (done), settings persistence (done), preset import/export (done), band-plan helper | Done |
 
-Start with the forgiving decoder input work in Phase 2. In Phase 3, only the noise and fading practice work remains.
+Phase 2 is complete. In Phase 3, only the noise and fading practice work remains.

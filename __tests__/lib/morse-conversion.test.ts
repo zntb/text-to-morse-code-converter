@@ -6,6 +6,9 @@ import {
   normalizeMorseText,
   buildMorse,
   getUnsupportedCharacters,
+  getInvalidMorseTokens,
+  parseMorseTokens,
+  INVALID_MORSE_MARKER,
   tokenizeWord,
 } from '@/lib/morse-conversion';
 import { TEXT_TO_MORSE_MAP } from '@/morse-code-data';
@@ -180,8 +183,11 @@ describe('convertToText', () => {
     expect(convertToText('..--..')).toBe(TEXT_TO_MORSE_MAP['..--..']);
   });
 
-  it('decodes unknown Morse sequences as ?', () => {
-    expect(convertToText('........')).toBe('?');
+  it('marks unknown Morse sequences without a bare question mark', () => {
+    expect(convertToText('........')).toBe(INVALID_MORSE_MARKER);
+    expect(convertToText('... ........ ---')).toBe('S[?]O');
+    // A real question mark still decodes from its Morse code.
+    expect(convertToText('..--..')).toBe(TEXT_TO_MORSE_MAP['..--..']);
   });
 
   it('handles empty string', () => {
@@ -189,8 +195,10 @@ describe('convertToText', () => {
     expect(convertToText('   ')).toBe('');
   });
 
-  it('normalizes extra whitespace', () => {
-    expect(convertToText('...   ---   ...')).toBe(convertToText('... --- ...'));
+  it('treats multiple spaces and newlines as word gaps', () => {
+    expect(convertToText('...   ---   ...')).toBe('S O S');
+    expect(convertToText('...\n---')).toBe('S O');
+    expect(convertToText('... ---')).toBe('SO');
   });
 
   it('decodes Unicode dots and dashes', () => {
@@ -209,6 +217,66 @@ describe('convertToText', () => {
     expect(convertToText('... --- .../-...')).toBe('SOS B');
     expect(convertToText('... --- ... / -...')).toBe('SOS B');
     expect(convertToText('... --- ... / ')).toBe('SOS');
+  });
+});
+
+describe('parseMorseTokens', () => {
+  it('marks word starts for multiple spaces, newlines, and slashes', () => {
+    const tokens = parseMorseTokens('... ---  ... / -...');
+    expect(tokens.map(token => token.code)).toEqual([
+      '...',
+      '---',
+      '...',
+      '-...',
+    ]);
+    expect(tokens.map(token => token.wordStart)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(tokens.map(token => token.character)).toEqual(['S', 'O', 'S', 'B']);
+  });
+
+  it('keeps | gaps as letter gaps even with spaces around them', () => {
+    const tokens = parseMorseTokens('··· | ———');
+    expect(tokens.map(token => token.code)).toEqual(['...', '---']);
+    expect(tokens.every(token => !token.wordStart)).toBe(true);
+  });
+});
+
+describe('getInvalidMorseTokens', () => {
+  it('lists unique invalid codes in order', () => {
+    expect(getInvalidMorseTokens('... ........ ... ........ ---')).toEqual([
+      {
+        code: '........',
+        reversedCode: null,
+        reversedCharacter: null,
+      },
+    ]);
+    expect(getInvalidMorseTokens('... --- ...')).toEqual([]);
+  });
+
+  it('notes when the reversed code is valid', () => {
+    const validCode = Object.keys(TEXT_TO_MORSE_MAP).find(code => {
+      const reversed = code.split('').reverse().join('');
+      return (
+        code.length > 0 &&
+        reversed !== code &&
+        TEXT_TO_MORSE_MAP[reversed] === undefined
+      );
+    });
+    expect(validCode).toBeDefined();
+    if (!validCode) return;
+
+    const reversedCode = validCode.split('').reverse().join('');
+    const invalid = getInvalidMorseTokens(reversedCode);
+    expect(invalid).toHaveLength(1);
+    expect(invalid[0]).toEqual({
+      code: reversedCode,
+      reversedCode: validCode,
+      reversedCharacter: TEXT_TO_MORSE_MAP[validCode],
+    });
   });
 });
 
@@ -232,8 +300,11 @@ describe('normalizeMorseInput', () => {
     expect(normalizeMorseInput('••• –––')).toBe('... ---');
   });
 
-  it('collapses extra spaces and trims leading spaces', () => {
-    expect(normalizeMorseInput('   ...    ---   ...')).toBe('... --- ...');
+  it('turns multiple spaces and newlines into word gaps and trims leading spaces', () => {
+    expect(normalizeMorseInput('   ...    ---   ...')).toBe(
+      '... / --- / ...',
+    );
+    expect(normalizeMorseInput('...\n---')).toBe('... / ---');
     expect(normalizeMorseInput('\n\t...\t--')).toBe('... --');
   });
 
@@ -246,7 +317,7 @@ describe('normalizeMorseInput', () => {
 
   it('keeps one trailing space so the next group can be typed', () => {
     expect(normalizeMorseInput('... ')).toBe('... ');
-    expect(normalizeMorseInput('...   ')).toBe('... ');
+    expect(normalizeMorseInput('...   ')).toBe('... / ');
     expect(normalizeMorseInput('... / ')).toBe('... / ');
     expect(normalizeMorseInput('   ')).toBe('');
     expect(normalizeMorseInput('')).toBe('');

@@ -29,6 +29,11 @@ type PartialProps = Partial<{
   signalConfidence?: number;
   decodeFrequency?: number;
   onDecodeFrequencyChange?: (hz: number) => void;
+  invalidMorseTokens?: {
+    code: string;
+    reversedCode: string | null;
+    reversedCharacter: string | null;
+  }[];
 }>;
 
 const defaultProps = {
@@ -564,14 +569,14 @@ describe('MorseToTextConverter', () => {
       expect(setMorseInput).toHaveBeenCalledWith('.-');
     });
 
-    it('normalizes Unicode dots, dashes, and extra spaces while typing', () => {
+    it('normalizes Unicode dots, dashes, and multiple spaces as word gaps while typing', () => {
       const setMorseInput = jest.fn();
       renderComponent({ setMorseInput });
       const textarea = screen.getByPlaceholderText(
         'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
       );
       fireEvent.change(textarea, { target: { value: '···    ———   ···' } });
-      expect(setMorseInput).toHaveBeenCalledWith('... --- ...');
+      expect(setMorseInput).toHaveBeenCalledWith('... / --- / ...');
 
       fireEvent.change(textarea, { target: { value: '... --- .../-...' } });
       expect(setMorseInput).toHaveBeenLastCalledWith('... --- ... / -...');
@@ -583,7 +588,7 @@ describe('MorseToTextConverter', () => {
       const textarea = screen.getByPlaceholderText(
         'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
       );
-      fireEvent.change(textarea, { target: { value: '...   ' } });
+      fireEvent.change(textarea, { target: { value: '... ' } });
       expect(setMorseInput).toHaveBeenCalledWith('... ');
     });
 
@@ -626,6 +631,27 @@ describe('MorseToTextConverter', () => {
       expect(
         screen.getByText('Decoded text will appear here...'),
       ).toBeInTheDocument();
+    });
+
+    it('lists invalid Morse tokens so the user can fix them', () => {
+      renderComponent({
+        decodedText: 'S[?]O',
+        invalidMorseTokens: [
+          { code: '........', reversedCode: null, reversedCharacter: null },
+          {
+            code: '---..-',
+            reversedCode: '..---',
+            reversedCharacter: '2',
+          },
+        ],
+      });
+      expect(screen.getByText('S[?]O')).toBeInTheDocument();
+      const warning = screen.getByRole('status');
+      expect(warning).toHaveTextContent(
+        'Invalid Morse codes are shown as [?].',
+      );
+      expect(warning).toHaveTextContent('........');
+      expect(warning).toHaveTextContent('---..- (reversed: ..--- = 2)');
     });
   });
 

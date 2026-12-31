@@ -16,7 +16,11 @@ import {
   isSupportedAudioFile,
 } from '@/lib/audio-file-decoder';
 import { AUDIO_SLIDER_CONFIG } from '@/lib/constants';
-import { normalizeMorseInput } from '@/lib/morse-conversion';
+import {
+  INVALID_MORSE_MARKER,
+  normalizeMorseInput,
+  type InvalidMorseToken,
+} from '@/lib/morse-conversion';
 
 interface MorseToTextConverterProps {
   audioInputMode: AudioInputMode;
@@ -48,6 +52,8 @@ interface MorseToTextConverterProps {
   decodeFrequency?: number;
   /** Called when the tone frequency used for file decoding changes. */
   onDecodeFrequencyChange?: (hz: number) => void;
+  /** Invalid Morse codes in the input, to help the user fix them. */
+  invalidMorseTokens?: InvalidMorseToken[];
 }
 
 export default function MorseToTextConverter({
@@ -74,6 +80,7 @@ export default function MorseToTextConverter({
   signalConfidence = 0,
   decodeFrequency = 700,
   onDecodeFrequencyChange,
+  invalidMorseTokens = [],
 }: MorseToTextConverterProps) {
   const confidence = Math.min(100, Math.max(0, signalConfidence));
   const quality = getSignalQuality(confidence);
@@ -589,6 +596,24 @@ export default function MorseToTextConverter({
                 </span>
               )}
             </div>
+            {invalidMorseTokens.length > 0 && (
+              <p
+                role='status'
+                className='rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive'
+              >
+                Invalid Morse codes are shown as {INVALID_MORSE_MARKER}. Check
+                these tokens:{' '}
+                <span className='font-mono'>
+                  {invalidMorseTokens
+                    .map(token =>
+                      token.reversedCharacter
+                        ? `${token.code} (reversed: ${token.reversedCode} = ${token.reversedCharacter})`
+                        : token.code,
+                    )
+                    .join(' ')}
+                </span>
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>

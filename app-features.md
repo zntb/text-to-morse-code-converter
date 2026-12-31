@@ -134,10 +134,11 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Morse output copy menu offers **Copy as dots/dashes (.-)** and **Copy as audio (· —)** (`components/MorseOutputDisplay.tsx`)
 - The decoder accepts pasted Unicode dots (`·`, `•`, `∙`, `⋅`, `．`) and dashes (`–`, `—`, `−`, `‐`, `‑`, `‒`, `―`, `－`) as well as ASCII `.` and `-`
 - Copied audio symbols with `|` letter gaps decode correctly: `··· | ——— | ···` becomes `SOS`
-- Word-gap `/` works with or without spaces around it, and extra whitespace collapses
+- Word-gap `/` works with or without spaces around it. Two or more spaces or a newline also make a word gap, so `...   ---` decodes to `S O`
+- Invalid code groups show `[?]` instead of a bare `?`; the Decoded Text card lists invalid tokens so the user can fix them, with a reversed-code hint when the reversed code is valid
 - Morse Input placeholder and hint show the Unicode example (`··· ——— ···`) and mention copied audio symbols
-- Live input normalization in the Morse Input box (`normalizeMorseInput`): Unicode dots/dashes become ASCII, `|` gaps become spaces, extra spaces collapse, `/` gets spaces around it as a word gap, and one trailing space is kept for typing
-- Normalization helpers in `lib/morse-conversion.ts` (`normalizeMorseText`, `normalizeMorseInput`); tests in `__tests__/lib/morse-conversion.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`, and `e2e/morse-to-text.spec.ts`
+- Live input normalization in the Morse Input box (`normalizeMorseInput`): Unicode dots/dashes become ASCII, `|` gaps become spaces, two or more spaces become `/` word gaps, `/` gets spaces around it, and one trailing space is kept for typing
+- Normalization and token helpers in `lib/morse-conversion.ts` (`normalizeMorseText`, `normalizeMorseInput`, `parseMorseTokens`, `getInvalidMorseTokens`); tests in `__tests__/lib/morse-conversion.test.ts`, `__tests__/components/MorseToTextConverter.test.tsx`, and `e2e/morse-to-text.spec.ts`
 
 ### Audio File Decoding
 - "Load Audio File" decodes WAV, MP3, OGG, and M4A files with `decodeAudioData` (up to 10 MB)
