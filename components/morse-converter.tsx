@@ -72,8 +72,12 @@ import {
 } from '@/lib/constants';
 import { useAudioContext } from '@/lib/useAudioContext';
 import { playTone as playToneAudio } from '@/lib/playTone';
-import { audioBufferToWav } from '@/lib/audio-utils';
 import { useLocalStorage } from '@/lib/useLocalStorage';
+import {
+  TEXT_INPUT_MAX_LENGTH,
+  clampMorseInput,
+  clampTextInput,
+} from '@/lib/input-limits';
 import {
   createPreset,
   isDuplicatePresetName,
@@ -104,14 +108,22 @@ import {
   normalizeSavedBoolean,
   normalizeSavedWaveform,
 } from '@/lib/saved-settings';
-import { findMorseStartIndex } from '@/lib/playback';
+import {
+  PLAYBACK_SCHEDULE_CONFIG,
+  buildPlaybackToneSchedule,
+  estimatePlaybackSeconds,
+  findMorseStartIndex,
+  type PlaybackToneEvent,
+} from '@/lib/playback';
 import {
   WAV_DEFAULT_OPTIONS,
   buildWavSchedule,
+  getWavDurationError,
   sanitizeWavExportOptions,
   type WavLeadInMode,
   type WavSampleRate,
 } from '@/lib/wav-export';
+import { isAbortError, renderMorseWav } from '@/lib/wav-render';
 
 function readShareFileText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -223,6 +235,9 @@ export default function Converter() {
   const [showControls, setShowControls] = useState(true);
   const [showSettingsSheet, setShowSettingsSheet] = useState(false);
   const [showReferenceSheet, setShowReferenceSheet] = useState(false);
+  const [wavExportProgress, setWavExportProgress] = useState<number | null>(
+    null,
+  );
 
   // Conversion mode state
   const [conversionMode, setConversionMode] = useState<
@@ -397,14 +412,6 @@ export default function Converter() {
     [setStoredProfile],
   );
 
-  // Apply preset message and fill in station profile placeholders
-  const applyPreset = useCallback(
-    (text: string) => {
-      setInputText(applyStationProfile(text, profile));
-    },
-    [profile],
-  );
-
   // Audio recognition state
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioInputRef = useRef<AudioContext | null>(null);
@@ -440,10 +447,11 @@ export default function Converter() {
   const textContainerRef = useRef<HTMLDivElement>(null);
   const textHighlightRef = useRef<HTMLSpanElement>(null);
   const playbackAbortControllerRef = useRef<AbortController | null>(null);
+  const wavExportAbortRef = useRef<AbortController | null>(null);
 
   // --- Debounced Input Handler ---
   const debouncedSetInputText = useMemo(
-    () => debounce((text: string) => setInputText(text), 300),
+    () => debounce((text: string) => setInputText(clampTextInput(text).text), 300),
     [],
   );
 
@@ -451,6 +459,7 @@ export default function Converter() {
   useEffect(() => {
     return () => {
       playbackAbortControllerRef.current?.abort();
+      wavExportAbortRef.current?.abort();
     };
   }, []);
 
@@ -483,6 +492,31 @@ export default function Converter() {
       showNotice({ type: 'error', message });
     },
     [showNotice],
+  );
+
+  // Apply a text change with the input length limit and a clear message.
+  const applyTextInput = useCallback(
+    (raw: string) => {
+      const result = clampTextInput(raw);
+      if (result.truncated) {
+        showNotice({
+          type: 'error',
+          message: `Text is limited to ${TEXT_INPUT_MAX_LENGTH} characters. ${result.removed} extra ${
+            result.removed === 1 ? 'character was' : 'characters were'
+          } removed.`,
+        });
+      }
+      setInputText(result.text);
+    },
+    [showNotice],
+  );
+
+  // Apply preset message and fill in station profile placeholders
+  const applyPreset = useCallback(
+    (text: string) => {
+      applyTextInput(applyStationProfile(text, profile));
+    },
+    [applyTextInput, profile],
   );
 
   const handleDismissNotice = useCallback(() => setNotice(null), []);
@@ -715,10 +749,14 @@ export default function Converter() {
             const gap = classifyGap(timeSinceLastSignal, thresholds);
 
             if (gap === 'word') {
-              setMorseInput(prev => prev + currentDotDashRef.current + ' / ');
+              setMorseInput(
+                prev => clampMorseInput(prev + currentDotDashRef.current + ' / ').text,
+              );
               currentDotDashRef.current = '';
             } else if (gap === 'letter') {
-              setMorseInput(prev => prev + currentDotDashRef.current + ' ');
+              setMorseInput(
+                prev => clampMorseInput(prev + currentDotDashRef.current + ' ').text,
+              );
               currentDotDashRef.current = '';
             }
           }
@@ -966,13 +1004,13 @@ export default function Converter() {
     }) => {
       if (item.mode === 'text-to-morse') {
         handleModeChange('text-to-morse');
-        setInputText(item.input);
+        applyTextInput(item.input);
       } else {
         handleModeChange('morse-to-text');
-        setMorseInput(item.output);
+        setMorseInput(clampMorseInput(item.output).text);
       }
     },
-    [handleModeChange],
+    [handleModeChange, applyTextInput],
   );
 
   // Build Morse code and the Morse-index to text-index map.
@@ -981,6 +1019,11 @@ export default function Converter() {
     () => buildMorse(inputText),
     [inputText],
   );
+
+  const playbackEstimateSeconds = useMemo(() => {
+    const timing = calculateTiming(speed[0], useFarnsworthTiming);
+    return estimatePlaybackSeconds(morseCode, timing);
+  }, [morseCode, speed, useFarnsworthTiming]);
 
   const unsupportedChars = useMemo(
     () => getUnsupportedCharacters(inputText),
@@ -1075,8 +1118,7 @@ export default function Converter() {
 
       if (abortSignal.aborted) return 0;
 
-      const { dotDuration, dashDuration, letterGap, wordGap, elementGap } =
-        timing;
+      const { dotDuration } = timing;
       const gainValue = getGain(volume[0] / 100);
       const fadeTime = AUDIO_CONFIG.FADE_TIME;
       // Flash only when allowed and when the element rate is at or below 3 per second.
@@ -1084,6 +1126,20 @@ export default function Converter() {
         flashingEnabled &&
         !prefersReducedMotion &&
         isFlashRateSafe(dotDuration);
+
+      // Build tone offsets once. Audio nodes are created only for the next
+      // few seconds of audio, so long messages do not freeze the tab.
+      const firstIndex = Math.max(
+        0,
+        Math.min(Math.floor(startIndex), morseString.length),
+      );
+      const { tones, totalDurationSeconds } = buildPlaybackToneSchedule(
+        morseString,
+        timing,
+        morseToTextMapping,
+        firstIndex,
+      );
+      const audioStartTime = context.currentTime + 0.05; // Small initial delay
 
       // Build a schedule of events for UI updates
       interface ScheduleEvent {
@@ -1095,77 +1151,22 @@ export default function Converter() {
       }
 
       const schedule: ScheduleEvent[] = [];
-      let currentTime = context.currentTime + 0.05; // Small initial delay
-
-      const firstIndex = Math.max(
-        0,
-        Math.min(Math.floor(startIndex), morseString.length),
-      );
-
-      // Calculate total duration first
-      let totalDurationSeconds = 0;
-      for (let i = firstIndex; i < morseString.length; i++) {
-        const char = morseString[i];
-        if (char === '.') {
-          totalDurationSeconds += dotDuration + elementGap;
-        } else if (char === '-') {
-          totalDurationSeconds += dashDuration + elementGap;
-        } else if (char === ' ') {
-          totalDurationSeconds += letterGap - elementGap;
-        } else if (char === '/') {
-          totalDurationSeconds += wordGap - elementGap;
-        }
+      for (const tone of tones) {
+        schedule.push({
+          time: audioStartTime + tone.startOffset,
+          type: 'start',
+          morseIndex: tone.morseIndex,
+          textIndex: tone.textIndex,
+          dotDashType: tone.dotDashType,
+        });
+        schedule.push({
+          time: audioStartTime + tone.startOffset + tone.duration,
+          type: 'end',
+          morseIndex: tone.morseIndex,
+          textIndex: tone.textIndex,
+          dotDashType: null,
+        });
       }
-
-      // Build the schedule while calculating start times
-      for (let i = firstIndex; i < morseString.length; i++) {
-        const char = morseString[i];
-        const currentTextIdx = morseToTextMapping[i] ?? null;
-
-        if (char === '.') {
-          schedule.push({
-            time: currentTime,
-            type: 'start',
-            morseIndex: i,
-            textIndex: currentTextIdx,
-            dotDashType: 'dot',
-          });
-          currentTime += dotDuration;
-          schedule.push({
-            time: currentTime,
-            type: 'end',
-            morseIndex: i,
-            textIndex: currentTextIdx,
-            dotDashType: 'dot',
-          });
-          currentTime += elementGap;
-        } else if (char === '-') {
-          schedule.push({
-            time: currentTime,
-            type: 'start',
-            morseIndex: i,
-            textIndex: currentTextIdx,
-            dotDashType: 'dash',
-          });
-          currentTime += dashDuration;
-          schedule.push({
-            time: currentTime,
-            type: 'end',
-            morseIndex: i,
-            textIndex: currentTextIdx,
-            dotDashType: 'dash',
-          });
-          currentTime += elementGap;
-        } else if (char === ' ') {
-          currentTime += letterGap - elementGap;
-        } else if (char === '/') {
-          currentTime += wordGap - elementGap;
-        }
-      }
-
-      // Now schedule all audio events upfront for precise timing
-      const oscillators: OscillatorNode[] = [];
-      const gainNodes: GainNode[] = [];
 
       // Master gain gives a soft start and limits all tones to one output path.
       const masterGain = context.createGain();
@@ -1181,89 +1182,127 @@ export default function Converter() {
       } else {
         masterGain.connect(context.destination);
       }
-      gainNodes.push(masterGain);
 
-      // Calculate tone start times
-      const toneStartTimes: number[] = [];
-      let toneTime = context.currentTime + 0.05;
-      for (let i = firstIndex; i < morseString.length; i++) {
-        const char = morseString[i];
-        if (char === '.') {
-          toneStartTimes.push(toneTime);
-          toneTime += dotDuration + elementGap;
-        } else if (char === '-') {
-          toneStartTimes.push(toneTime);
-          toneTime += dashDuration + elementGap;
-        } else if (char === ' ') {
-          toneTime += letterGap - elementGap;
-        } else if (char === '/') {
-          toneTime += wordGap - elementGap;
-        }
-      }
+      const activeOscillators = new Set<OscillatorNode>();
+      const activeGainNodes = new Set<GainNode>();
+      let nextToneIndex = 0;
+      let pumpTimer: ReturnType<typeof setInterval> | null = null;
+      let finishTimer: ReturnType<typeof setTimeout> | null = null;
+      let cleanedUp = false;
 
-      // Create and schedule oscillators
-      let toneIndex = 0;
-      for (let i = firstIndex; i < morseString.length; i++) {
-        const char = morseString[i];
-        if (char === '.' || char === '-') {
-          const duration = char === '.' ? dotDuration : dashDuration;
-          const toneStartTime = toneStartTimes[toneIndex];
-          toneIndex++;
+      // Create and schedule one tone.
+      const scheduleTone = (tone: PlaybackToneEvent) => {
+        const toneStartTime = audioStartTime + tone.startOffset;
+        const oscillator = context.createOscillator();
+        const gainNode = context.createGain();
 
-          const oscillator = context.createOscillator();
-          const gainNode = context.createGain();
+        oscillator.type = waveform;
+        oscillator.frequency.setValueAtTime(frequency[0], toneStartTime);
 
-          oscillator.type = waveform;
-          oscillator.frequency.setValueAtTime(frequency[0], toneStartTime);
+        oscillator.connect(gainNode);
+        gainNode.connect(masterGain);
 
-          oscillator.connect(gainNode);
-          gainNode.connect(masterGain);
+        // Fade in/out
+        gainNode.gain.setValueAtTime(0, toneStartTime);
+        gainNode.gain.linearRampToValueAtTime(
+          gainValue,
+          toneStartTime + fadeTime,
+        );
+        gainNode.gain.linearRampToValueAtTime(
+          gainValue,
+          toneStartTime + tone.duration - fadeTime,
+        );
+        gainNode.gain.linearRampToValueAtTime(
+          0,
+          toneStartTime + tone.duration,
+        );
 
-          // Fade in/out
-          gainNode.gain.setValueAtTime(0, toneStartTime);
-          gainNode.gain.linearRampToValueAtTime(
-            gainValue,
-            toneStartTime + fadeTime,
-          );
-          gainNode.gain.linearRampToValueAtTime(
-            gainValue,
-            toneStartTime + duration - fadeTime,
-          );
-          gainNode.gain.linearRampToValueAtTime(0, toneStartTime + duration);
-
-          oscillator.start(toneStartTime);
-          oscillator.stop(toneStartTime + duration);
-
-          oscillators.push(oscillator);
-          gainNodes.push(gainNode);
-        }
-      }
-
-      // Handle abort - stop all oscillators
-      const cleanup = () => {
-        oscillators.forEach(osc => {
+        activeOscillators.add(oscillator);
+        activeGainNodes.add(gainNode);
+        oscillator.onended = () => {
+          activeOscillators.delete(oscillator);
+          activeGainNodes.delete(gainNode);
           try {
+            oscillator.disconnect();
+          } catch {
+            // Ignore
+          }
+          try {
+            gainNode.disconnect();
+          } catch {
+            // Ignore
+          }
+        };
+
+        oscillator.start(toneStartTime);
+        oscillator.stop(toneStartTime + tone.duration);
+      };
+
+      // Schedule only the tones that start in the next few seconds.
+      const pumpAudio = () => {
+        if (abortSignal.aborted || cleanedUp) return;
+        const horizon =
+          context.currentTime + PLAYBACK_SCHEDULE_CONFIG.LOOKAHEAD_SECONDS;
+        while (
+          nextToneIndex < tones.length &&
+          audioStartTime + tones[nextToneIndex].startOffset <= horizon
+        ) {
+          scheduleTone(tones[nextToneIndex]);
+          nextToneIndex += 1;
+        }
+        if (nextToneIndex >= tones.length && pumpTimer !== null) {
+          clearInterval(pumpTimer);
+          pumpTimer = null;
+        }
+      };
+
+      const clearTimers = () => {
+        if (pumpTimer !== null) {
+          clearInterval(pumpTimer);
+          pumpTimer = null;
+        }
+        if (finishTimer !== null) {
+          clearTimeout(finishTimer);
+          finishTimer = null;
+        }
+      };
+
+      const cleanup = () => {
+        if (cleanedUp) return;
+        cleanedUp = true;
+        clearTimers();
+        activeOscillators.forEach(osc => {
+          try {
+            osc.onended = null;
             osc.stop();
             osc.disconnect();
-          } catch (e) {
+          } catch {
             // Ignore
           }
         });
-        gainNodes.forEach(gain => {
+        activeGainNodes.forEach(gain => {
           try {
             gain.disconnect();
-          } catch (e) {
+          } catch {
             // Ignore
           }
         });
+        activeOscillators.clear();
+        activeGainNodes.clear();
         try {
           masterGain.disconnect();
-        } catch (e) {
+        } catch {
           // Ignore
         }
       };
 
-      abortSignal.addEventListener('abort', cleanup);
+      pumpAudio();
+      if (nextToneIndex < tones.length) {
+        pumpTimer = setInterval(
+          pumpAudio,
+          PLAYBACK_SCHEDULE_CONFIG.PUMP_INTERVAL_MS,
+        );
+      }
 
       // Use requestAnimationFrame to sync UI with scheduled audio
       const startTime = context.currentTime;
@@ -1328,15 +1367,15 @@ export default function Converter() {
 
       // Return a promise that resolves when playback is complete
       return new Promise<number>(resolve => {
-        // Listen for abort
         const abortHandler = () => {
+          cleanup();
           resolve(0);
         };
         abortSignal.addEventListener('abort', abortHandler);
 
-        // Resolve after total duration
-        setTimeout(() => {
+        finishTimer = setTimeout(() => {
           abortSignal.removeEventListener('abort', abortHandler);
+          cleanup();
           resolve(totalDurationSeconds * 1000);
         }, totalDurationSeconds * 1000);
       });
@@ -1584,7 +1623,7 @@ export default function Converter() {
         }
       }
 
-      setInputText(text);
+      applyTextInput(text);
     };
 
     reader.onerror = () => {
@@ -1593,68 +1632,56 @@ export default function Converter() {
     };
 
     reader.readAsArrayBuffer(file);
-  }, [notifyError]);
+  }, [notifyError, applyTextInput]);
 
   // --- WAV Export Function ---
+  const cancelWavExport = useCallback(() => {
+    wavExportAbortRef.current?.abort();
+  }, []);
+
   const exportAsWav = useCallback(async () => {
-    if (!morseCode.trim()) return;
+    if (!morseCode.trim() || wavExportProgress !== null) return;
+
+    const options = sanitizeWavExportOptions({
+      repeatCount: wavRepeatCount,
+      leadIn: wavLeadIn,
+      sampleRate: wavSampleRate,
+    });
+    const sampleRate = options.sampleRate;
+    const wpm = speed[0];
+    const freq = frequency[0];
+
+    // Calculate timing based on whether Farnsworth timing is enabled
+    const timing = calculateTiming(wpm, useFarnsworthTiming);
+
+    // Build the tone list (lead-in, repeats, gaps) and total duration.
+    const schedule = buildWavSchedule(morseCode, timing, options);
+    const durationError = getWavDurationError(schedule.durationSeconds);
+    if (durationError) {
+      notifyError(durationError);
+      return;
+    }
+
+    const controller = new AbortController();
+    wavExportAbortRef.current = controller;
+    setWavExportProgress(0);
 
     try {
-      const options = sanitizeWavExportOptions({
-        repeatCount: wavRepeatCount,
-        leadIn: wavLeadIn,
-        sampleRate: wavSampleRate,
+      const wavBlob = await renderMorseWav({
+        schedule,
+        sampleRate,
+        frequency: freq,
+        waveform,
+        volume: volume[0],
+        signal: controller.signal,
+        onProgress: progress => {
+          if (!controller.signal.aborted) {
+            setWavExportProgress(progress);
+          }
+        },
       });
-      const sampleRate = options.sampleRate;
-      const wpm = speed[0];
-      const freq = frequency[0];
 
-      // Calculate timing based on whether Farnsworth timing is enabled
-      const timing = calculateTiming(wpm, useFarnsworthTiming);
-      const fadeTime = AUDIO_CONFIG.FADE_TIME;
-      const gainValue = getGain(volume[0] / 100);
-
-      // Build the tone list (lead-in, repeats, gaps) and total duration.
-      const schedule = buildWavSchedule(morseCode, timing, options);
-      const numSamples = Math.max(
-        1,
-        Math.ceil(schedule.durationSeconds * sampleRate),
-      );
-      const offlineContext = new OfflineAudioContext(1, numSamples, sampleRate);
-
-      const addTone = (startTime: number, duration: number) => {
-        const oscillator = offlineContext.createOscillator();
-        const gainNode = offlineContext.createGain();
-
-        oscillator.type = waveform;
-        oscillator.frequency.setValueAtTime(freq, startTime);
-
-        // Apply fade in/out
-        const fadeEnd = Math.min(fadeTime, duration / 2);
-        gainNode.gain.setValueAtTime(0, startTime);
-        gainNode.gain.linearRampToValueAtTime(gainValue, startTime + fadeEnd);
-        gainNode.gain.linearRampToValueAtTime(
-          gainValue,
-          startTime + duration - fadeEnd,
-        );
-        gainNode.gain.linearRampToValueAtTime(0, startTime + duration);
-
-        oscillator.connect(gainNode);
-        gainNode.connect(offlineContext.destination);
-
-        oscillator.start(startTime);
-        oscillator.stop(startTime + duration);
-      };
-
-      for (const tone of schedule.tones) {
-        addTone(tone.start, tone.duration);
-      }
-
-      // Render audio
-      const audioBuffer = await offlineContext.startRendering();
-
-      // Convert to WAV
-      const wavBlob = audioBufferToWav(audioBuffer);
+      if (controller.signal.aborted) return;
 
       // Trigger download
       const url = URL.createObjectURL(wavBlob);
@@ -1671,8 +1698,17 @@ export default function Converter() {
 
       setTimeout(() => URL.revokeObjectURL(url), 100);
     } catch (error) {
-      console.error('WAV export failed:', error);
-      notifyError('WAV export failed. Please try again.');
+      if (isAbortError(error) || controller.signal.aborted) {
+        showNotice({ type: 'info', message: 'WAV export cancelled.' });
+      } else {
+        console.error('WAV export failed:', error);
+        notifyError('WAV export failed. Please try again.');
+      }
+    } finally {
+      if (wavExportAbortRef.current === controller) {
+        wavExportAbortRef.current = null;
+      }
+      setWavExportProgress(null);
     }
   }, [
     morseCode,
@@ -1684,6 +1720,8 @@ export default function Converter() {
     wavRepeatCount,
     wavLeadIn,
     wavSampleRate,
+    wavExportProgress,
+    showNotice,
     notifyError,
   ]);
 
@@ -2217,6 +2255,9 @@ export default function Converter() {
                       handleUpload={handleUpload}
                       handleDownload={handleDownload}
                       exportAsWav={exportAsWav}
+                      estimatedPlaybackSeconds={playbackEstimateSeconds}
+                      wavExportProgress={wavExportProgress}
+                      onCancelWavExport={cancelWavExport}
                       currentDotDashType={currentDotDashType}
                       isBottomSheet={false}
                       useFarnsworthTiming={useFarnsworthTiming}
@@ -2277,6 +2318,9 @@ export default function Converter() {
                   handleUpload={handleUpload}
                   handleDownload={handleDownload}
                   exportAsWav={exportAsWav}
+                  estimatedPlaybackSeconds={playbackEstimateSeconds}
+                  wavExportProgress={wavExportProgress}
+                  onCancelWavExport={cancelWavExport}
                   currentDotDashType={currentDotDashType}
                   isBottomSheet={true}
                   useFarnsworthTiming={useFarnsworthTiming}

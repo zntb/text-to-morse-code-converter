@@ -21,6 +21,11 @@ import {
   normalizeMorseInput,
   type InvalidMorseToken,
 } from '@/lib/morse-conversion';
+import {
+  MORSE_INPUT_MAX_LENGTH,
+  clampMorseInput,
+  getInputLimitMessage,
+} from '@/lib/input-limits';
 
 interface MorseToTextConverterProps {
   audioInputMode: AudioInputMode;
@@ -106,7 +111,8 @@ export default function MorseToTextConverter({
     wpm: number | null,
   ) => {
     const result = decodeAudioSamples(samples, sampleRate, decodeFrequency, wpm);
-    setMorseInput(result.morse);
+    const clamped = clampMorseInput(result.morse);
+    setMorseInput(clamped.text);
     if (wpm === null) {
       setDetectedWpm(result.detectedWpm);
       if (result.morse) {
@@ -554,7 +560,11 @@ export default function MorseToTextConverter({
             <div className='relative'>
               <textarea
                 value={morseInput}
-                onChange={e => setMorseInput(normalizeMorseInput(e.target.value))}
+                onChange={e =>
+                  setMorseInput(
+                    clampMorseInput(normalizeMorseInput(e.target.value)).text,
+                  )
+                }
                 placeholder='Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)'
                 className='min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 pr-10 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
               />
@@ -575,6 +585,14 @@ export default function MorseToTextConverter({
               gaps. You can also paste Unicode dots and dashes (··· ——— ···)
               or the copied audio symbols with | gaps.
             </p>
+            {morseInput.length >= MORSE_INPUT_MAX_LENGTH && (
+              <p
+                role='status'
+                className='rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive'
+              >
+                {getInputLimitMessage(MORSE_INPUT_MAX_LENGTH, 'Morse input')}
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>

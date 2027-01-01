@@ -25,6 +25,10 @@ import {
 import ResetDialog from './reset-dialog';
 import SwitchToggle from './SwitchToggle';
 import ShareSettingsSection from './ShareSettingsSection';
+import {
+  formatPlaybackDuration,
+  isLongPlayback,
+} from '@/lib/playback';
 import React, { useRef, useCallback } from 'react';
 
 type WaveformType = 'sine' | 'square' | 'sawtooth' | 'triangle';
@@ -69,6 +73,12 @@ interface ControlPanelProps {
   /** WAV export sample rate in Hz. */
   wavSampleRate?: WavSampleRate;
   setWavSampleRate?: (value: WavSampleRate) => void;
+  /** Estimated playback time for one pass in seconds. */
+  estimatedPlaybackSeconds?: number;
+  /** WAV export progress from 0 to 1, or null when no export is running. */
+  wavExportProgress?: number | null;
+  /** Cancel a running WAV export. */
+  onCancelWavExport?: () => void;
 }
 
 export default function ControlPanel({
@@ -106,8 +116,22 @@ export default function ControlPanel({
   setWavLeadIn,
   wavSampleRate = WAV_DEFAULT_OPTIONS.sampleRate,
   setWavSampleRate,
+  estimatedPlaybackSeconds,
+  wavExportProgress = null,
+  onCancelWavExport,
 }: ControlPanelProps) {
   const hasContent = morseCode.trim();
+  const isExportingWav = typeof wavExportProgress === 'number';
+  const wavProgressPercent = isExportingWav
+    ? Math.round(Math.min(1, Math.max(0, wavExportProgress)) * 100)
+    : 0;
+  const showEstimate =
+    typeof estimatedPlaybackSeconds === 'number' &&
+    Number.isFinite(estimatedPlaybackSeconds) &&
+    estimatedPlaybackSeconds > 0;
+  const longPlayback = showEstimate
+    ? isLongPlayback(estimatedPlaybackSeconds)
+    : false;
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
   const SWIPE_THRESHOLD = 50;
@@ -330,6 +354,23 @@ export default function ControlPanel({
           </div>
         </div>
 
+        {showEstimate && (
+          <p
+            role='status'
+            className={`rounded-md px-3 py-2 text-xs ${
+              longPlayback
+                ? 'bg-destructive/10 text-destructive'
+                : 'bg-muted text-muted-foreground'
+            }`}
+          >
+            Estimated playback time: about{' '}
+            {formatPlaybackDuration(estimatedPlaybackSeconds)}.
+            {longPlayback
+              ? ' This is a long message. You can stop playback at any time.'
+              : ''}
+          </p>
+        )}
+
         {/* Secondary Controls */}
         <div
           className={
@@ -393,10 +434,10 @@ export default function ControlPanel({
             size={secondaryButtonSize}
             className='w-full gap-1'
             onClick={exportAsWav}
-            disabled={!hasContent}
+            disabled={!hasContent || isExportingWav}
           >
             <Volume2 className={iconSize} />
-            Audio
+            {isExportingWav ? 'Exporting...' : 'Audio'}
           </Button>
 
           <Button
@@ -409,6 +450,36 @@ export default function ControlPanel({
             Repeat
           </Button>
         </div>
+
+        {isExportingWav && (
+          <div
+            role='status'
+            aria-live='polite'
+            className='space-y-2 rounded-md border p-3'
+          >
+            <div className='flex items-center justify-between gap-3'>
+              <span className='text-sm font-medium'>
+                Rendering WAV... {wavProgressPercent}%
+              </span>
+              {onCancelWavExport && (
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  onClick={onCancelWavExport}
+                >
+                  Cancel export
+                </Button>
+              )}
+            </div>
+            <div className='h-2 w-full overflow-hidden rounded-full bg-secondary'>
+              <div
+                className='h-full bg-primary transition-all'
+                style={{ width: `${wavProgressPercent}%` }}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* WAV Export Options */}

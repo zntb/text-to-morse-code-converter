@@ -592,6 +592,30 @@ describe('MorseToTextConverter', () => {
       expect(setMorseInput).toHaveBeenCalledWith('... ');
     });
 
+    it('cuts Morse input at the limit and shows a clear message', () => {
+      const setMorseInput = jest.fn();
+      const { rerender } = renderComponent({ setMorseInput });
+      const textarea = screen.getByPlaceholderText(
+        'Enter Morse code here (e.g., ... --- ... or ··· ——— ··· for SOS)',
+      );
+      fireEvent.change(textarea, {
+        target: { value: '.'.repeat(2100) },
+      });
+      expect(setMorseInput).toHaveBeenCalledWith('.'.repeat(2000));
+
+      rerender(
+        <MorseToTextConverter
+          {...defaultProps}
+          morseInput={'.'.repeat(2000)}
+        />,
+      );
+      expect(
+        screen.getByText(
+          'Morse input is limited to 2000 characters. Extra characters are removed.',
+        ),
+      ).toBeInTheDocument();
+    });
+
     it('shows usage hint text', () => {
       renderComponent();
       expect(

@@ -3,7 +3,9 @@ import {
   WAV_PADDING_SECONDS,
   WAV_REPEAT_GAP_SECONDS,
   WAV_DEFAULT_OPTIONS,
+  WAV_MAX_DURATION_SECONDS,
   buildWavSchedule,
+  getWavDurationError,
   sanitizeWavExportOptions,
   type MorseTiming,
 } from '@/lib/wav-export';
@@ -54,6 +56,19 @@ describe('sanitizeWavExportOptions', () => {
         sampleRate: '8000',
       }),
     ).toEqual(WAV_DEFAULT_OPTIONS);
+  });
+});
+
+describe('getWavDurationError', () => {
+  it('allows exports up to the maximum length', () => {
+    expect(getWavDurationError(1)).toBeNull();
+    expect(getWavDurationError(WAV_MAX_DURATION_SECONDS)).toBeNull();
+  });
+
+  it('rejects exports that are too long with a clear message', () => {
+    const error = getWavDurationError(WAV_MAX_DURATION_SECONDS + 1);
+    expect(error).toContain('too long');
+    expect(error).toContain('5 minutes');
   });
 });
 

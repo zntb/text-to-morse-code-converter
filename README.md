@@ -50,11 +50,11 @@ A modern, feature-rich web application for converting text to Morse code with re
 - **LED Indicator**: Visual indicator that lights up blue for dots and orange for dashes during playback
 - **Safe Screen Flash**: Flash is limited to 3 per second, turns off at normal speeds, and respects reduced-motion settings. You can turn it off in settings.
 - **Auto-scrolling**: Automatic scrolling to keep current character in view
-- **Playback Progress**: Progress bar showing current position in the playback. Drag the progress slider or use its keyboard controls to seek, including during playback
+- **Playback Progress**: Progress bar showing current position in the playback. Drag the progress slider or use its keyboard controls to seek, including during playback. The estimated playback time is shown before you start, with a warning for long messages
 - **File Operations**:
   - Upload `.txt` files for conversion
   - Export conversion results as text files
-  - Export as WAV audio file (uses the selected waveform), with WAV export options for repeat count (1–10), a VOX lead-in (none, 0.3 s silence, or 0.3 s tone), and sample rate (44.1 kHz or 8 kHz)
+  - Export as WAV audio file (uses the selected waveform), with WAV export options for repeat count (1–10), a VOX lead-in (none, 0.3 s silence, or 0.3 s tone), and sample rate (44.1 kHz or 8 kHz). Long exports show progress and can be cancelled; exports are limited to 5 minutes
 - **Copy to Clipboard**: One-click copy button for Morse output
 - **Keyboard Shortcuts**:
   - `Escape` - Stop playback (text and settings are kept)
@@ -80,6 +80,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 
 - Microphone access is requested only after you click Start Listening, Test Microphone, or Refresh.
 - Clear on-screen messages show errors for microphone access, uploads, exports, and playback.
+- Long input is limited with a clear message: text input to 500 characters and Morse input to 2000 characters. Audio is scheduled in 2-second chunks so long messages do not freeze the page.
 - Unsupported characters are listed in a warning and marked in the Morse output.
 - Resetting the input offers an Undo action.
 - An error page with a Try again button handles unexpected errors.

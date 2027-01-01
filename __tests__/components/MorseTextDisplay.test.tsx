@@ -90,6 +90,31 @@ describe('MorseTextDisplay', () => {
     expect(setInputText).toHaveBeenCalledWith('');
   });
 
+  it('cuts text at the limit and shows a clear message', () => {
+    const setInputText = jest.fn();
+    const { rerender } = render(
+      <MorseTextDisplay
+        {...defaultProps}
+        maxLength={5}
+        setInputText={setInputText}
+      />,
+    );
+    const textarea = screen.getByPlaceholderText(
+      'Type your message here to convert to Morse code...',
+    );
+    fireEvent.change(textarea, { target: { value: 'ABCDEFGH' } });
+    expect(setInputText).toHaveBeenCalledWith('ABCDE');
+
+    rerender(
+      <MorseTextDisplay {...defaultProps} maxLength={5} inputText="ABCDE" />,
+    );
+    expect(
+      screen.getByText(
+        'Text is limited to 5 characters. Extra characters are removed.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('renders text container with highlighted character', () => {
     const { container } = render(
       <MorseTextDisplay {...defaultProps} inputText="SOS" currentTextIndex={0} />,

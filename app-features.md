@@ -228,6 +228,14 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Export still uses the selected waveform, tone frequency, volume cap, Farnsworth timing, and error handling
 - Schedule and option helpers are in `lib/wav-export.ts` (`sanitizeWavExportOptions`, `buildWavSchedule`); tests in `__tests__/lib/wav-export.test.ts`, `__tests__/components/ControlPanel.test.tsx`, and `e2e/wav-export.spec.ts`
 
+### Long Input Protection and WAV Export Progress
+- Text input is limited to 500 characters and Morse input is limited to 2000 characters; extra text is cut and a clear limit message is shown (`lib/input-limits.ts`)
+- Playback schedules only the next 2 seconds of oscillators at a time, so long messages do not freeze the page (`lib/playback.ts`)
+- Playback Settings shows the estimated playback time before playback; messages of 60 seconds or more show a long-message warning (`estimatePlaybackSeconds`, `formatPlaybackDuration`, `isLongPlayback`)
+- WAV export renders in chunks with a progress bar and a **Cancel export** button; cancelling stops the export and shows a message
+- WAV exports are capped at 5 minutes; longer exports show a clear error with a fix (`lib/wav-render.ts`, `WAV_MAX_DURATION_SECONDS` in `lib/wav-export.ts`)
+- Tests in `__tests__/lib/input-limits.test.ts`, `__tests__/lib/playback.test.ts`, `__tests__/lib/wav-render.test.ts`, `__tests__/lib/wav-export.test.ts`, `__tests__/components/MorseTextDisplay.test.tsx`, `__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, and `e2e/long-input.spec.ts`
+
 ### Mobile Improvements
 - Character Reference cells have a clear **Play**/**Stop** button with an accessible name such as "Play A" and a pressed state
 - Hovering a character cell does not start playback; audio starts only from the Play button

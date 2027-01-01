@@ -301,6 +301,46 @@ describe('ControlPanel', () => {
     });
   });
 
+  describe('Playback time estimate and WAV progress', () => {
+    it('shows a normal playback time estimate', () => {
+      render(
+        <ControlPanel {...defaultProps} estimatedPlaybackSeconds={42} />,
+      );
+      expect(
+        screen.getByText('Estimated playback time: about 42 s.'),
+      ).toBeInTheDocument();
+    });
+
+    it('warns about a long playback time', () => {
+      render(
+        <ControlPanel {...defaultProps} estimatedPlaybackSeconds={125} />,
+      );
+      expect(
+        screen.getByText(/Estimated playback time: about 2 min 5 s\./),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/This is a long message\./),
+      ).toBeInTheDocument();
+    });
+
+    it('shows WAV export progress and a cancel button', () => {
+      const onCancelWavExport = jest.fn();
+      render(
+        <ControlPanel
+          {...defaultProps}
+          wavExportProgress={0.5}
+          onCancelWavExport={onCancelWavExport}
+        />,
+      );
+      expect(screen.getByText('Rendering WAV... 50%')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Exporting...' }),
+      ).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel export' }));
+      expect(onCancelWavExport).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('Share presets and settings', () => {
     it('shows Export JSON and Import JSON buttons', () => {
       render(<ControlPanel {...defaultProps} />);

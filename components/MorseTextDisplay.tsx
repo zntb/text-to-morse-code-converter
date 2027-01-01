@@ -3,6 +3,11 @@
 import { Textarea } from '@/components/ui/textarea';
 import { X } from 'lucide-react';
 import React, { memo, useLayoutEffect } from 'react';
+import {
+  TEXT_INPUT_MAX_LENGTH,
+  clampInputLength,
+  getInputLimitMessage,
+} from '@/lib/input-limits';
 
 interface MorseTextDisplayProps {
   inputText: string;
@@ -10,6 +15,8 @@ interface MorseTextDisplayProps {
   textContainerRef: React.RefObject<HTMLDivElement | null>;
   textHighlightRef: React.RefObject<HTMLSpanElement | null>;
   setInputText: (value: string) => void;
+  /** Maximum number of characters accepted. Defaults to TEXT_INPUT_MAX_LENGTH. */
+  maxLength?: number;
 }
 
 const MorseTextDisplay = memo(function MorseTextDisplay({
@@ -18,7 +25,12 @@ const MorseTextDisplay = memo(function MorseTextDisplay({
   textContainerRef,
   textHighlightRef,
   setInputText,
+  maxLength = TEXT_INPUT_MAX_LENGTH,
 }: MorseTextDisplayProps) {
+  const handleChange = (value: string) => {
+    const result = clampInputLength(value, maxLength);
+    setInputText(result.text);
+  };
   // Add the scrolling effect for text highlight
   useLayoutEffect(() => {
     if (
@@ -91,7 +103,8 @@ const MorseTextDisplay = memo(function MorseTextDisplay({
           id='input-text'
           placeholder='Type your message here to convert to Morse code...'
           value={inputText}
-          onChange={e => setInputText(e.target.value)}
+          maxLength={maxLength}
+          onChange={e => handleChange(e.target.value)}
           className='min-h-[100px] resize-y pr-10 font-mono text-base'
         />
         {inputText.length > 0 && (
@@ -116,6 +129,14 @@ const MorseTextDisplay = memo(function MorseTextDisplay({
             : '0 words'}
         </span>
       </div>
+      {inputText.length >= maxLength && (
+        <p
+          role='status'
+          className='rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive'
+        >
+          {getInputLimitMessage(maxLength, 'Text')}
+        </p>
+      )}
     </div>
   );
 });

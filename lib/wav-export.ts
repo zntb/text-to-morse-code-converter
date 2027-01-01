@@ -13,6 +13,8 @@ export const WAV_MAX_REPEAT = 10;
 export const WAV_LEAD_IN_SECONDS = 0.3;
 export const WAV_REPEAT_GAP_SECONDS = TIMING_CONFIG.REPEAT_DELAY / 1000;
 export const WAV_PADDING_SECONDS = 0.5;
+/** Maximum WAV export length in seconds. Protects against very large files. */
+export const WAV_MAX_DURATION_SECONDS = 300;
 
 export interface WavExportOptions {
   /** Number of times the Morse message plays in the exported file. */
@@ -89,6 +91,19 @@ export function sanitizeWavExportOptions(value: unknown): WavExportOptions {
  * Adds the lead-in (silence or a short tone), repeats the Morse message the
  * chosen number of times with a gap between repeats, and includes end padding.
  */
+/** Return an error message when a WAV export is longer than the limit. */
+export function getWavDurationError(durationSeconds: number): string | null {
+  if (
+    !Number.isFinite(durationSeconds) ||
+    durationSeconds <= WAV_MAX_DURATION_SECONDS
+  ) {
+    return null;
+  }
+  return `This WAV export is too long. The maximum length is ${
+    WAV_MAX_DURATION_SECONDS / 60
+  } minutes. Use fewer repeats, a higher speed, or shorter text.`;
+}
+
 export function buildWavSchedule(
   morse: string,
   timing: MorseTiming,

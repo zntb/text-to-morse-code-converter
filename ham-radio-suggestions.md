@@ -259,12 +259,11 @@ The pure helpers are in `lib/share-settings.ts`, with tests in `__tests__/lib/sh
 - Fix-it list: the Decoded Text card shows a warning with the invalid tokens. If the reversed code is a valid code, the warning includes that hint.
 - Live typing: the Morse Input box converts two or more spaces to `/` word gaps as the user types.
 
-### 5.8 Protect against long input and crashes — Open
-`playAllTonesScheduled` creates one oscillator and gain node for every element up front. A long text at low WPM creates thousands of nodes and can freeze the tab.
-
-- Limit input length with a clear message, or schedule audio in chunks (a few seconds ahead).
-- Show a time estimate before playback of long text.
-- Add a cancel button for long WAV exports and show render progress.
+### 5.8 Protect against long input and crashes — Done
+- **Input limits:** text input is limited to 500 characters and Morse input to 2000 characters. The app cuts extra characters and shows a clear limit message (`lib/input-limits.ts`).
+- **Chunked playback:** `playAllTonesScheduled` builds a tone schedule and creates oscillators only for the next 2 seconds of audio (`PLAYBACK_SCHEDULE_CONFIG` in `lib/playback.ts`). Long text no longer creates thousands of nodes up front.
+- **Time estimate:** Playback Settings shows the estimated playback time before playback. Messages of 60 seconds or more get a long-message warning (`estimatePlaybackSeconds`, `formatPlaybackDuration`, `isLongPlayback`).
+- **WAV export:** WAV exports render in chunks with a progress bar and a **Cancel export** button. Cancelling stops the render and shows a message. Exports over 5 minutes are rejected with a clear message (`lib/wav-render.ts`, `WAV_MAX_DURATION_SECONDS`).
 
 ### 5.9 Safe local storage — Open
 `useLocalStorage` reads JSON without checking the shape or version. A changed or corrupted entry can break the app (for example, a preset entry that is not an array).
@@ -304,6 +303,7 @@ Added tests for:
 - Shareable preset/settings JSON export, validation, import, summary messages, and the full export/import flow (`__tests__/lib/share-settings.test.ts`, `__tests__/components/ShareSettingsSection.test.tsx`, `e2e/share-settings.spec.ts`).
 - Saved settings storage keys, waveform and boolean validation, and reload persistence for waveform, repeat, and Farnsworth timing (`__tests__/lib/saved-settings.test.ts`, `e2e/remember-settings.spec.ts`).
 - WAV export options, schedule building for repeats and lead-in, and the exported WAV file header checks (`__tests__/lib/wav-export.test.ts`, `__tests__/components/ControlPanel.test.tsx`, `e2e/wav-export.spec.ts`).
+- Input limits, playback time estimates, chunked playback schedule, WAV render progress and cancel, and long-export checks (`__tests__/lib/input-limits.test.ts`, `__tests__/lib/playback.test.ts`, `__tests__/lib/wav-render.test.ts`, `__tests__/lib/wav-export.test.ts`, `__tests__/components/MorseTextDisplay.test.tsx`, `__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `e2e/long-input.spec.ts`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 
