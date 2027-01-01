@@ -47,6 +47,26 @@ test.describe('Remember settings', () => {
     );
   });
 
+  test('restores saved speed without a hydration error', async ({ page }) => {
+    const hydrationErrors: string[] = [];
+    page.on('console', message => {
+      if (message.type() === 'error' && /hydrat/i.test(message.text())) {
+        hydrationErrors.push(message.text());
+      }
+    });
+    page.on('pageerror', error => {
+      if (/hydrat/i.test(error.message)) hydrationErrors.push(error.message);
+    });
+
+    await page.evaluate(() => localStorage.setItem('morse-speed', '[40]'));
+    await page.reload();
+
+    await expect(page.getByText('40 WPM').first()).toBeVisible();
+    await expect(page.getByText('200', { exact: true }).first()).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(hydrationErrors).toEqual([]);
+  });
+
   test('falls back to defaults for invalid saved values', async ({ page }) => {
     await page.evaluate(() => {
       localStorage.setItem('morse-waveform', JSON.stringify('noise'));

@@ -1,7 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-import { renderHook } from '@testing-library/react';
+import React from 'react';
+import { render, renderHook } from '@testing-library/react';
 import { useLocalStorage } from '@/lib/useLocalStorage';
 import {
   STORAGE_ERROR_EVENT,
@@ -31,12 +32,18 @@ describe('useLocalStorage', () => {
     );
   });
 
-  it('restores a valid stored value', () => {
+  it('restores a valid stored value after the first render', () => {
     localStorage.setItem('test-key', JSON.stringify('saved'));
-    const { result } = renderHook(() =>
-      useLocalStorage<string>('test-key', 'default'),
-    );
-    expect(result.current[0]).toBe('saved');
+    const seen: string[] = [];
+    function Probe() {
+      const [value] = useLocalStorage<string>('test-key', 'default');
+      seen.push(value);
+      return null;
+    }
+
+    render(React.createElement(Probe));
+    expect(seen[0]).toBe('default');
+    expect(seen[seen.length - 1]).toBe('saved');
   });
 
   it('falls back to the default for corrupted JSON', () => {

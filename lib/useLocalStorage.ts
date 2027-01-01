@@ -39,7 +39,8 @@ function readStoredValue<T>(
 /**
  * A hook that syncs state with localStorage.
  *
- * - Lazily reads from localStorage on mount (SSR-safe).
+ * - Starts with the default value on the first render so server and client
+ *   HTML match during hydration, then loads the saved value after mount.
  * - Checks a schema version and validates the stored shape with the optional
  *   validate function. Bad data falls back to the default value.
  * - Automatically writes to localStorage when the value changes.
@@ -55,12 +56,22 @@ export function useLocalStorage<T>(
   defaultValue: T,
   validate?: ValidateStoredValue<T>,
 ): [T, (value: T | ((prev: T) => T)) => void] {
-  const [value, setValue] = useState<T>(() =>
-    readStoredValue(key, defaultValue, validate),
-  );
+  const [value, setValue] = useState<T>(defaultValue);
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  // Sync to localStorage whenever value changes
+  // Load saved data after hydration. The first client render must match SSR.
   useEffect(() => {
+    const storedValue = readStoredValue(key, defaultValue, validate);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setValue(storedValue);
+    setIsLoaded(true);
+    // Only run when the key changes; default and validate are read once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  // Sync to localStorage after the saved value has been loaded.
+  useEffect(() => {
+    if (!isLoaded) return;
     try {
       const storage = window.localStorage;
       // On a version mismatch, remove the old value and save the fresh default.
@@ -75,7 +86,7 @@ export function useLocalStorage<T>(
         isQuotaExceededError(error) ? 'quota' : 'unavailable',
       );
     }
-  }, [key, value]);
+  }, [key, value, isLoaded]);
 
   return [value, setValue];
 }
