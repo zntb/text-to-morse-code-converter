@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import type { PresetMessage } from '@/lib/types';
 import {
   isDuplicatePresetName,
+  PRESET_MAX_COUNT,
   validatePreset,
   validatePresetName,
 } from '@/lib/presets';
@@ -82,6 +83,12 @@ export default function PresetButtons({
     !newPresetName.trim() || !newPresetText.trim() || duplicateNewName;
 
   const handleSavePreset = () => {
+    if (customPresets.length >= PRESET_MAX_COUNT) {
+      setNewPresetError(
+        `You can save up to ${PRESET_MAX_COUNT} custom presets. Delete one first.`,
+      );
+      return;
+    }
     const error = validatePreset(newPresetName, newPresetText, allNames);
     if (error) {
       setNewPresetError(error);

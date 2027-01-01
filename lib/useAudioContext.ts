@@ -2,6 +2,11 @@
 
 import { useRef, useCallback, useEffect } from 'react';
 import { AUDIO_CONFIG } from '@/lib/constants';
+import {
+  acquireSharedAudioContext,
+  releaseSharedAudioContext,
+  retainSharedAudioContext,
+} from '@/lib/audio-context';
 
 interface UseAudioContextOptions {
   /** Whether to create an AnalyserNode alongside the AudioContext */
@@ -16,46 +21,43 @@ interface UseAudioContextReturn {
 }
 
 /**
- * Shared hook for managing an AudioContext lifecycle.
+ * Shared hook for using the page AudioContext.
  *
- * - Lazily creates an AudioContext (with webkit fallback) on first call to initAudioContext.
+ * - Reuses one shared AudioContext across components (with webkit fallback).
  * - Optionally creates an AnalyserNode (for waveform visualization).
- * - Cleans up the AudioContext on unmount.
+ * - Keeps the shared context open while any component uses it and closes it
+ *   when the last component unmounts.
  */
 export function useAudioContext(
   options: UseAudioContextOptions = {},
 ): UseAudioContextReturn {
   const { createAnalyser = false } = options;
 
-  const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
 
   const initAudioContext = useCallback(() => {
-    if (!audioContextRef.current) {
-      try {
-        audioContextRef.current = new (window.AudioContext ||
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (window as any).webkitAudioContext)();
+    const context = acquireSharedAudioContext();
+    if (!context) return null;
 
-        // Create analyser only once if requested
-        if (createAnalyser && !analyserRef.current) {
-          analyserRef.current = audioContextRef.current.createAnalyser();
-          analyserRef.current.fftSize = AUDIO_CONFIG.FFT_SIZE;
-        }
+    // Create analyser only once if requested
+    if (createAnalyser && !analyserRef.current) {
+      try {
+        analyserRef.current = context.createAnalyser();
+        analyserRef.current.fftSize = AUDIO_CONFIG.FFT_SIZE;
       } catch (error) {
-        console.error('Failed to initialize AudioContext:', error);
-        return null;
+        console.error('Failed to create AnalyserNode:', error);
+        analyserRef.current = null;
       }
     }
-    return audioContextRef.current;
+
+    return context;
   }, [createAnalyser]);
 
-  // Cleanup audio context on unmount
+  // Hold the shared context while this component is mounted.
   useEffect(() => {
+    retainSharedAudioContext();
     return () => {
-      if (audioContextRef.current?.state !== 'closed') {
-        audioContextRef.current?.close();
-      }
+      releaseSharedAudioContext();
     };
   }, []);
 

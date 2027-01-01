@@ -53,7 +53,10 @@ import {
   getMicrophoneErrorMessage,
   normalizeNumberArray,
 } from '@/lib/utils';
-import type { StatusNotice as StatusNoticeType } from '@/lib/types';
+import type {
+  PresetMessage,
+  StatusNotice as StatusNoticeType,
+} from '@/lib/types';
 import {
   applyStationProfile,
   DEFAULT_STATION_PROFILE,
@@ -74,6 +77,18 @@ import { useAudioContext } from '@/lib/useAudioContext';
 import { playTone as playToneAudio } from '@/lib/playTone';
 import { useLocalStorage } from '@/lib/useLocalStorage';
 import {
+  clearSavedData,
+  notifySavedDataCleared,
+  normalizeStoredString,
+  STORAGE_ERROR_EVENT,
+  STORAGE_KEYS,
+  type StorageErrorReason,
+} from '@/lib/safe-storage';
+import {
+  closeAudioContext,
+  createTemporaryAudioContext,
+} from '@/lib/audio-context';
+import {
   TEXT_INPUT_MAX_LENGTH,
   clampMorseInput,
   clampTextInput,
@@ -82,6 +97,7 @@ import {
   createPreset,
   isDuplicatePresetName,
   movePreset,
+  PRESET_MAX_COUNT,
   renamePreset,
   sanitizeCustomPresets,
 } from '@/lib/presets';
@@ -135,34 +151,65 @@ function readShareFileText(file: File): Promise<string> {
   });
 }
 
+// Validators keep stored values inside the allowed ranges and shapes.
+const validateSpeed = (value: unknown) =>
+  normalizeNumberArray(
+    value,
+    DEFAULT_SAVED_SETTINGS.speed,
+    AUDIO_SLIDER_CONFIG.speed.min,
+    AUDIO_SLIDER_CONFIG.speed.max,
+  );
+
+const validateFrequency = (value: unknown) =>
+  normalizeNumberArray(
+    value,
+    DEFAULT_SAVED_SETTINGS.frequency,
+    AUDIO_SLIDER_CONFIG.frequency.min,
+    AUDIO_SLIDER_CONFIG.frequency.max,
+  );
+
+const validateVolume = (value: unknown) =>
+  normalizeNumberArray(
+    value,
+    DEFAULT_SAVED_SETTINGS.volume,
+    AUDIO_SLIDER_CONFIG.volume.min,
+    AUDIO_SLIDER_CONFIG.volume.max,
+  );
+
+const validateReceiveWpm = (value: unknown) =>
+  normalizeNumberArray(
+    value,
+    DECODER_CONFIG.DEFAULT_WPM,
+    DECODER_CONFIG.MIN_WPM,
+    DECODER_CONFIG.MAX_WPM,
+  );
+
+const validateRepeat = (value: unknown) =>
+  normalizeSavedBoolean(value, DEFAULT_SAVED_SETTINGS.repeat);
+
+const validateFlashing = (value: unknown) =>
+  normalizeSavedBoolean(value, DEFAULT_SAVED_SETTINGS.flashingEnabled);
+
+const validateFarnsworth = (value: unknown) =>
+  normalizeSavedBoolean(value, DEFAULT_SAVED_SETTINGS.useFarnsworthTiming);
+
+const validateSelectedDevice = (value: unknown) =>
+  normalizeStoredString(value, '', 200);
+
 export default function Converter() {
   // --- State Management ---
   const [inputText, setInputText] = useState('');
   const [isPlaying, setIsPlaying] = useState(false);
   // All playback settings are saved on this device and restored on reload.
-  const [storedSpeed, setStoredSpeed] = useLocalStorage<number[]>(
+  const [speed, setSpeed] = useLocalStorage<number[]>(
     SAVED_SETTINGS_KEYS.speed,
     [DEFAULT_SAVED_SETTINGS.speed],
+    validateSpeed,
   );
-  const speed = useMemo(
-    () =>
-      normalizeNumberArray(
-        storedSpeed,
-        DEFAULT_SAVED_SETTINGS.speed,
-        AUDIO_SLIDER_CONFIG.speed.min,
-        AUDIO_SLIDER_CONFIG.speed.max,
-      ),
-    [storedSpeed],
-  );
-  const setSpeed = setStoredSpeed;
-  const [storedRepeat, setRepeat] = useLocalStorage<boolean>(
+  const [repeat, setRepeat] = useLocalStorage<boolean>(
     SAVED_SETTINGS_KEYS.repeat,
     DEFAULT_SAVED_SETTINGS.repeat,
-  );
-  const repeat = useMemo(
-    () =>
-      normalizeSavedBoolean(storedRepeat, DEFAULT_SAVED_SETTINGS.repeat),
-    [storedRepeat],
+    validateRepeat,
   );
   const [highlightIndex, setHighlightIndex] = useState<number | null>(null);
   const [currentTextIndex, setCurrentTextIndex] = useState<number | null>(null);
@@ -173,55 +220,30 @@ export default function Converter() {
   const [flashingEnabled, setFlashingEnabled] = useLocalStorage<boolean>(
     SAVED_SETTINGS_KEYS.flashingEnabled,
     DEFAULT_SAVED_SETTINGS.flashingEnabled,
+    validateFlashing,
   );
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [notice, setNotice] = useState<StatusNoticeType | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
-  const [storedProfile, setStoredProfile] = useLocalStorage<unknown>(
-    'morse-station-profile',
+  const [profile, setStoredProfile] = useLocalStorage<StationProfile>(
+    STORAGE_KEYS.stationProfile,
     DEFAULT_STATION_PROFILE,
+    normalizeStationProfile,
   );
-  const profile = useMemo(
-    () => normalizeStationProfile(storedProfile),
-    [storedProfile],
-  );
-  const [storedFrequency, setStoredFrequency] = useLocalStorage<number[]>(
+  const [frequency, setFrequency] = useLocalStorage<number[]>(
     SAVED_SETTINGS_KEYS.frequency,
     [DEFAULT_SAVED_SETTINGS.frequency],
+    validateFrequency,
   );
-  const frequency = useMemo(
-    () =>
-      normalizeNumberArray(
-        storedFrequency,
-        DEFAULT_SAVED_SETTINGS.frequency,
-        AUDIO_SLIDER_CONFIG.frequency.min,
-        AUDIO_SLIDER_CONFIG.frequency.max,
-      ),
-    [storedFrequency],
-  );
-  const setFrequency = setStoredFrequency;
-  const [storedVolume, setStoredVolume] = useLocalStorage<number[]>(
+  const [volume, setVolume] = useLocalStorage<number[]>(
     SAVED_SETTINGS_KEYS.volume,
     [DEFAULT_SAVED_SETTINGS.volume],
+    validateVolume,
   );
-  const volume = useMemo(
-    () =>
-      normalizeNumberArray(
-        storedVolume,
-        DEFAULT_SAVED_SETTINGS.volume,
-        AUDIO_SLIDER_CONFIG.volume.min,
-        AUDIO_SLIDER_CONFIG.volume.max,
-      ),
-    [storedVolume],
-  );
-  const setVolume = setStoredVolume;
-  const [storedWaveform, setWaveform] = useLocalStorage<WaveformType>(
+  const [waveform, setWaveform] = useLocalStorage<WaveformType>(
     SAVED_SETTINGS_KEYS.waveform,
     DEFAULT_SAVED_SETTINGS.waveform,
-  );
-  const waveform = useMemo(
-    () => normalizeSavedWaveform(storedWaveform),
-    [storedWaveform],
+    normalizeSavedWaveform,
   );
   const [wavRepeatCount, setWavRepeatCount] = useState(
     WAV_DEFAULT_OPTIONS.repeatCount,
@@ -251,25 +273,20 @@ export default function Converter() {
   const [isListening, setIsListening] = useState(false);
   const [morseInput, setMorseInput] = useState('');
   const [decodeConfidence, setDecodeConfidence] = useState(0);
-  const [storedReceiveWpm, setStoredReceiveWpm] = useLocalStorage<number[]>(
+  const [receiveWpmValue, setReceiveWpm] = useLocalStorage<number[]>(
     SAVED_SETTINGS_KEYS.receiveWpm,
     [DECODER_CONFIG.DEFAULT_WPM],
+    validateReceiveWpm,
   );
-  const receiveWpm = useMemo(
-    () =>
-      normalizeNumberArray(
-        storedReceiveWpm,
-        DECODER_CONFIG.DEFAULT_WPM,
-        DECODER_CONFIG.MIN_WPM,
-        DECODER_CONFIG.MAX_WPM,
-      )[0],
-    [storedReceiveWpm],
-  );
-  const setReceiveWpm = setStoredReceiveWpm;
+  const receiveWpm = receiveWpmValue[0];
 
   // Microphone device selection
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = useLocalStorage<string>('morse-selected-device', '');
+  const [selectedDeviceId, setSelectedDeviceId] = useLocalStorage<string>(
+    STORAGE_KEYS.selectedDevice,
+    '',
+    validateSelectedDevice,
+  );
 
   // Test Microphone state
   const [isTestingMic, setIsTestingMic] = useState(false);
@@ -277,13 +294,10 @@ export default function Converter() {
   const [audioLevel, setAudioLevel] = useState(0);
 
   // Custom presets state (persisted to localStorage)
-  const [storedCustomPresets, setCustomPresets] = useLocalStorage<unknown>(
-    'morse-custom-presets',
+  const [customPresets, setCustomPresets] = useLocalStorage<PresetMessage[]>(
+    STORAGE_KEYS.customPresets,
     [],
-  );
-  const customPresets = useMemo(
-    () => sanitizeCustomPresets(storedCustomPresets),
-    [storedCustomPresets],
+    sanitizeCustomPresets,
   );
   const [showPresetInput, setShowPresetInput] = useState(false);
   const [newPresetName, setNewPresetName] = useState('');
@@ -296,17 +310,10 @@ export default function Converter() {
   });
 
   // Farnsworth timing is saved on this device.
-  const [storedFarnsworth, setUseFarnsworthTiming] = useLocalStorage<boolean>(
+  const [useFarnsworthTiming, setUseFarnsworthTiming] = useLocalStorage<boolean>(
     SAVED_SETTINGS_KEYS.useFarnsworthTiming,
     DEFAULT_SAVED_SETTINGS.useFarnsworthTiming,
-  );
-  const useFarnsworthTiming = useMemo(
-    () =>
-      normalizeSavedBoolean(
-        storedFarnsworth,
-        DEFAULT_SAVED_SETTINGS.useFarnsworthTiming,
-      ),
-    [storedFarnsworth],
+    validateFarnsworth,
   );
 
   // History state for recent conversions
@@ -333,23 +340,23 @@ export default function Converter() {
     };
   }, [isPlaying]);
 
-  // Save custom preset. Reject duplicate names (ignoring case).
+  // Save custom preset. Reject duplicate names (ignoring case) and the count limit.
   const saveCustomPreset = useCallback(
     (name: string, text: string) => {
       const trimmedName = name.trim();
       const trimmedText = text.trim();
       if (trimmedName && trimmedText) {
-        setCustomPresets((prev: unknown) => {
-          const current = sanitizeCustomPresets(prev);
+        setCustomPresets(prev => {
+          if (prev.length >= PRESET_MAX_COUNT) return prev;
           const existingNames = [
             ...BUILT_IN_PRESETS.map(preset => preset.name),
-            ...current.map(preset => preset.name),
+            ...prev.map(preset => preset.name),
           ];
           if (isDuplicatePresetName(trimmedName, existingNames)) {
-            return current;
+            return prev;
           }
           return [
-            ...current,
+            ...prev,
             createPreset(trimmedName, trimmedText, `custom-${Date.now()}`),
           ];
         });
@@ -364,9 +371,7 @@ export default function Converter() {
   // Delete custom preset
   const deleteCustomPreset = useCallback(
     (id: string) => {
-      setCustomPresets((prev: unknown) =>
-        sanitizeCustomPresets(prev).filter(preset => preset.id !== id),
-      );
+      setCustomPresets(prev => prev.filter(preset => preset.id !== id));
     },
     [setCustomPresets],
   );
@@ -376,8 +381,8 @@ export default function Converter() {
     (id: string, name: string) => {
       const trimmedName = name.trim();
       if (!trimmedName) return;
-      setCustomPresets((prev: unknown) => {
-        const current = sanitizeCustomPresets(prev);
+      setCustomPresets(prev => {
+        const current = prev;
         const otherNames = [
           ...BUILT_IN_PRESETS.map(preset => preset.name),
           ...current
@@ -394,9 +399,7 @@ export default function Converter() {
   // Move a custom preset left (-1) or right (1)
   const moveCustomPreset = useCallback(
     (id: string, direction: -1 | 1) => {
-      setCustomPresets((prev: unknown) =>
-        movePreset(sanitizeCustomPresets(prev), id, direction),
-      );
+      setCustomPresets(prev => movePreset(prev, id, direction));
     },
     [setCustomPresets],
   );
@@ -404,8 +407,8 @@ export default function Converter() {
   // Update one field of the saved station profile
   const updateProfileField = useCallback(
     (field: keyof StationProfile, value: string) => {
-      setStoredProfile((prev: unknown) => ({
-        ...normalizeStationProfile(prev),
+      setStoredProfile(prev => ({
+        ...prev,
         [field]: value,
       }));
     },
@@ -493,6 +496,72 @@ export default function Converter() {
     },
     [showNotice],
   );
+
+  // Reset all saved data to defaults. Used by the Clear saved data button.
+  const handleClearSavedData = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      clearSavedData(window.localStorage);
+    }
+    setSpeed([DEFAULT_SAVED_SETTINGS.speed]);
+    setRepeat(DEFAULT_SAVED_SETTINGS.repeat);
+    setFlashingEnabled(DEFAULT_SAVED_SETTINGS.flashingEnabled);
+    setStoredProfile(DEFAULT_STATION_PROFILE);
+    setFrequency([DEFAULT_SAVED_SETTINGS.frequency]);
+    setVolume([DEFAULT_SAVED_SETTINGS.volume]);
+    setWaveform(DEFAULT_SAVED_SETTINGS.waveform);
+    setReceiveWpm([DECODER_CONFIG.DEFAULT_WPM]);
+    setUseFarnsworthTiming(DEFAULT_SAVED_SETTINGS.useFarnsworthTiming);
+    setSelectedDeviceId('');
+    setCustomPresets([]);
+    clearHistory();
+    setShowPresetInput(false);
+    setNewPresetName('');
+    setNewPresetText('');
+    notifySavedDataCleared();
+    showNotice({
+      type: 'info',
+      message:
+        'Saved data cleared. Settings, presets, profile, and history are back to defaults.',
+    });
+  }, [
+    clearHistory,
+    setCustomPresets,
+    setFlashingEnabled,
+    setFrequency,
+    setReceiveWpm,
+    setRepeat,
+    setSelectedDeviceId,
+    setSpeed,
+    setStoredProfile,
+    setUseFarnsworthTiming,
+    setVolume,
+    setWaveform,
+    showNotice,
+  ]);
+
+  // Show a clear message when the browser cannot save data.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleStorageError = (event: Event) => {
+      const reason = (event as CustomEvent<StorageErrorReason>).detail;
+      if (reason === 'quota') {
+        showNotice({
+          type: 'error',
+          message:
+            'Could not save data because browser storage is full. Click Clear saved data in Playback Settings to free space.',
+        });
+      } else {
+        showNotice({
+          type: 'error',
+          message:
+            'Could not save data on this device. The browser blocked local storage.',
+        });
+      }
+    };
+    window.addEventListener(STORAGE_ERROR_EVENT, handleStorageError);
+    return () =>
+      window.removeEventListener(STORAGE_ERROR_EVENT, handleStorageError);
+  }, [showNotice]);
 
   // Apply a text change with the input length limit and a clear message.
   const applyTextInput = useCallback(
@@ -630,10 +699,11 @@ export default function Converter() {
       );
       mediaStreamRef.current = stream;
 
-      // Create audio context for analysis with professional settings
-      const audioContext = new (window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext)();
+      // Create a temporary audio context for analysis.
+      const audioContext = createTemporaryAudioContext();
+      if (!audioContext) {
+        throw new Error('AudioContext is not available in this browser.');
+      }
       audioInputRef.current = audioContext;
 
       // Resume the audio context (required in modern browsers)
@@ -780,10 +850,8 @@ export default function Converter() {
         mediaStreamRef.current.getTracks().forEach(track => track.stop());
         mediaStreamRef.current = null;
       }
-      if (audioInputRef.current && audioInputRef.current.state !== 'closed') {
-        audioInputRef.current.close();
-        audioInputRef.current = null;
-      }
+      closeAudioContext(audioInputRef.current);
+      audioInputRef.current = null;
       analyserDecodeRef.current = null;
       isListeningRef.current = false;
       setIsListening(false);
@@ -846,10 +914,11 @@ export default function Converter() {
         });
       }
 
-      // Create audio context
-      const audioContext = new (window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext)();
+      // Create a temporary audio context for the microphone test.
+      const audioContext = createTemporaryAudioContext();
+      if (!audioContext) {
+        throw new Error('AudioContext is not available in this browser.');
+      }
       testMicAudioContextRef.current = audioContext;
 
       // Resume audio context
@@ -913,8 +982,21 @@ export default function Converter() {
       updateAudioLevel();
     } catch (error) {
       console.error('Failed to start test microphone:', error);
+      isTestingMicRef.current = false;
+      if (testMicAnimationRef.current) {
+        cancelAnimationFrame(testMicAnimationRef.current);
+        testMicAnimationRef.current = null;
+      }
+      if (testMicStreamRef.current) {
+        testMicStreamRef.current.getTracks().forEach(track => track.stop());
+        testMicStreamRef.current = null;
+      }
+      closeAudioContext(testMicAudioContextRef.current);
+      testMicAudioContextRef.current = null;
+      testMicAnalyserRef.current = null;
       setTestMicError(getMicrophoneErrorMessage(error));
       setIsTestingMic(false);
+      setAudioLevel(0);
     }
   }, []);
 
@@ -933,13 +1015,8 @@ export default function Converter() {
       testMicStreamRef.current = null;
     }
 
-    if (
-      testMicAudioContextRef.current &&
-      testMicAudioContextRef.current.state !== 'closed'
-    ) {
-      testMicAudioContextRef.current.close();
-      testMicAudioContextRef.current = null;
-    }
+    closeAudioContext(testMicAudioContextRef.current);
+    testMicAudioContextRef.current = null;
 
     testMicAnalyserRef.current = null;
   }, []);
@@ -965,10 +1042,8 @@ export default function Converter() {
       mediaStreamRef.current = null;
     }
 
-    if (audioInputRef.current && audioInputRef.current.state !== 'closed') {
-      audioInputRef.current.close();
-      audioInputRef.current = null;
-    }
+    closeAudioContext(audioInputRef.current);
+    audioInputRef.current = null;
 
     analyserDecodeRef.current = null;
     decodeFilterRef.current = null;
@@ -2267,6 +2342,7 @@ export default function Converter() {
                       reducedMotion={prefersReducedMotion}
                       onExportShare={handleExportShare}
                       onImportShare={handleImportShare}
+                      onClearSavedData={handleClearSavedData}
                       wavRepeatCount={wavRepeatCount}
                       setWavRepeatCount={setWavRepeatCount}
                       wavLeadIn={wavLeadIn}
@@ -2330,6 +2406,7 @@ export default function Converter() {
                   reducedMotion={prefersReducedMotion}
                   onExportShare={handleExportShare}
                   onImportShare={handleImportShare}
+                  onClearSavedData={handleClearSavedData}
                   wavRepeatCount={wavRepeatCount}
                   setWavRepeatCount={setWavRepeatCount}
                   wavLeadIn={wavLeadIn}

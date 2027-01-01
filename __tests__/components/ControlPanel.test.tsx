@@ -372,6 +372,28 @@ describe('ControlPanel', () => {
     });
   });
 
+  describe('Saved data', () => {
+    it('shows the Clear saved data button and calls its handler', () => {
+      const onClearSavedData = jest.fn();
+      render(
+        <ControlPanel
+          {...defaultProps}
+          onClearSavedData={onClearSavedData}
+        />,
+      );
+      expect(screen.getByText('Saved Data')).toBeInTheDocument();
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Clear saved data' }),
+      );
+      expect(onClearSavedData).toHaveBeenCalledTimes(1);
+    });
+
+    it('hides the Saved Data section without a handler', () => {
+      render(<ControlPanel {...defaultProps} onClearSavedData={undefined} />);
+      expect(screen.queryByText('Saved Data')).not.toBeInTheDocument();
+    });
+  });
+
   describe('Toggle switches', () => {
     it('shows Repeat playback label', () => {
       render(<ControlPanel {...defaultProps} />);

@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import PresetButtons, { BUILT_IN_PRESETS } from '@/components/PresetButtons';
+import { PRESET_MAX_COUNT } from '@/lib/presets';
 
 describe('PresetButtons', () => {
   const defaultProps = {
@@ -298,5 +299,31 @@ describe('PresetButtons', () => {
     expect(onShowPresetInput).toHaveBeenCalledWith(false);
     expect(onNewPresetNameChange).toHaveBeenCalledWith('');
     expect(onNewPresetTextChange).toHaveBeenCalledWith('');
+  });
+
+  it('shows an error when the custom preset limit is reached', () => {
+    const customPresets = Array.from({ length: PRESET_MAX_COUNT }, (_, i) => ({
+      id: `custom-${i}`,
+      name: `Preset ${i}`,
+      text: 'HELLO',
+    }));
+    const onSavePreset = jest.fn();
+    render(
+      <PresetButtons
+        {...defaultProps}
+        customPresets={customPresets}
+        showPresetInput={true}
+        newPresetName='Extra'
+        newPresetText='WORLD'
+        onSavePreset={onSavePreset}
+      />,
+    );
+    fireEvent.click(screen.getByText('Save'));
+    expect(onSavePreset).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        `You can save up to ${PRESET_MAX_COUNT} custom presets. Delete one first.`,
+      ),
+    ).toBeInTheDocument();
   });
 });

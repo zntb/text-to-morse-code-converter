@@ -26,6 +26,10 @@ import {
   clampMorseInput,
   getInputLimitMessage,
 } from '@/lib/input-limits';
+import {
+  closeAudioContext,
+  createTemporaryAudioContext,
+} from '@/lib/audio-context';
 
 interface MorseToTextConverterProps {
   audioInputMode: AudioInputMode;
@@ -154,18 +158,11 @@ export default function MorseToTextConverter({
     setIsDecoding(true);
     try {
       const arrayBuffer = await file.arrayBuffer();
-      const AudioCtx =
-        window.AudioContext ||
-        (
-          window as unknown as {
-            webkitAudioContext?: typeof AudioContext;
-          }
-        ).webkitAudioContext;
-      if (!AudioCtx) {
+      const audioContext = createTemporaryAudioContext();
+      if (!audioContext) {
         throw new Error('Audio decoding is not available in this browser.');
       }
 
-      const audioContext = new AudioCtx();
       try {
         const audioBuffer = await audioContext.decodeAudioData(
           arrayBuffer.slice(0),
@@ -176,9 +173,7 @@ export default function MorseToTextConverter({
         setLoadedFileName(file.name);
         decodeSamples(data.samples, data.sampleRate, null);
       } finally {
-        if (audioContext.state !== 'closed') {
-          audioContext.close().catch(() => {});
-        }
+        closeAudioContext(audioContext);
       }
     } catch (error) {
       console.error('Failed to decode audio file:', error);

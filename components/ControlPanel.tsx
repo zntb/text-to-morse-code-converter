@@ -21,6 +21,7 @@ import {
   RotateCcw,
   Repeat,
   Volume2,
+  Trash2,
 } from 'lucide-react';
 import ResetDialog from './reset-dialog';
 import SwitchToggle from './SwitchToggle';
@@ -79,6 +80,8 @@ interface ControlPanelProps {
   wavExportProgress?: number | null;
   /** Cancel a running WAV export. */
   onCancelWavExport?: () => void;
+  /** Clear saved settings, presets, profile, history, and practice progress. */
+  onClearSavedData?: () => void;
 }
 
 export default function ControlPanel({
@@ -119,6 +122,7 @@ export default function ControlPanel({
   estimatedPlaybackSeconds,
   wavExportProgress = null,
   onCancelWavExport,
+  onClearSavedData,
 }: ControlPanelProps) {
   const hasContent = morseCode.trim();
   const isExportingWav = typeof wavExportProgress === 'number';
@@ -609,6 +613,29 @@ export default function ControlPanel({
           onImport={onImportShare}
           isBottomSheet={isBottomSheet}
         />
+      )}
+
+      {onClearSavedData && (
+        <div className='space-y-3 rounded-lg border p-4'>
+          <div className='space-y-1'>
+            <h3 className='text-sm font-medium'>Saved Data</h3>
+            <p className='text-xs text-muted-foreground'>
+              Settings, presets, station profile, history, and practice
+              progress are saved on this device. Clear them to reset the app to
+              defaults.
+            </p>
+          </div>
+          <Button
+            type='button'
+            variant='outline'
+            size={isBottomSheet ? 'lg' : 'sm'}
+            className='gap-2'
+            onClick={onClearSavedData}
+          >
+            <Trash2 className='h-4 w-4' />
+            Clear saved data
+          </Button>
+        </div>
       )}
 
       <p className='text-xs text-muted-foreground'>

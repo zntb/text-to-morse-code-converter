@@ -81,6 +81,9 @@ A modern, feature-rich web application for converting text to Morse code with re
 - Microphone access is requested only after you click Start Listening, Test Microphone, or Refresh.
 - Clear on-screen messages show errors for microphone access, uploads, exports, and playback.
 - Long input is limited with a clear message: text input to 500 characters and Morse input to 2000 characters. Audio is scheduled in 2-second chunks so long messages do not freeze the page.
+- Saved data is checked with a schema version. Damaged data falls back to defaults instead of breaking the page. Use **Clear saved data** in Playback Settings to reset saved settings, presets, station profile, history, and practice progress.
+- If browser storage is full or blocked, a clear message appears instead of a silent failure.
+- Playback components share one audio context, and microphone and audio-file decoding close their temporary contexts when they stop.
 - Unsupported characters are listed in a warning and marked in the Morse output.
 - Resetting the input offers an Undo action.
 - An error page with a Try again button handles unexpected errors.

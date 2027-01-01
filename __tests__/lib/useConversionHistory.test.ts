@@ -2,7 +2,10 @@
  * @jest-environment jsdom
  */
 import { renderHook, act } from '@testing-library/react';
-import { useConversionHistory } from '@/lib/useConversionHistory';
+import {
+  sanitizeHistory,
+  useConversionHistory,
+} from '@/lib/useConversionHistory';
 
 // Mock localStorage
 const localStorageMock = (() => {
@@ -186,11 +189,89 @@ describe('useConversionHistory', () => {
     const savedItems = [
       { id: 'history-1', input: 'SAVED', output: '... .- ...- . -..', mode: 'text-to-morse', timestamp: 100 },
     ];
-    localStorageMock.getItem.mockReturnValueOnce(JSON.stringify(savedItems));
+    localStorageMock.setItem('morse-conversion-history', JSON.stringify(savedItems));
+    localStorageMock.setItem.mockClear();
 
     const { result } = renderHook(() => useConversionHistory());
 
     expect(result.current.history).toHaveLength(1);
     expect(result.current.history[0].input).toBe('SAVED');
+  });
+
+  it('falls back to empty history for invalid stored data', () => {
+    localStorageMock.setItem(
+      'morse-conversion-history',
+      JSON.stringify({ bad: true }),
+    );
+    localStorageMock.setItem.mockClear();
+
+    const { result } = renderHook(() => useConversionHistory());
+
+    expect(result.current.history).toEqual([]);
+  });
+
+  it('drops invalid stored entries and keeps valid ones', () => {
+    localStorageMock.setItem(
+      'morse-conversion-history',
+      JSON.stringify([
+        null,
+        {
+          id: 'ok',
+          input: 'SOS',
+          output: '... --- ...',
+          mode: 'text-to-morse',
+          timestamp: 10,
+        },
+        { id: 'bad-mode', input: 'X', output: 'Y', mode: 'other', timestamp: 11 },
+        { id: '', input: 'X', output: 'Y', mode: 'text-to-morse', timestamp: 12 },
+      ]),
+    );
+    localStorageMock.setItem.mockClear();
+
+    const { result } = renderHook(() => useConversionHistory());
+
+    expect(result.current.history).toHaveLength(1);
+    expect(result.current.history[0].id).toBe('ok');
+  });
+
+  it('limits stored history to 20 items on load', () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      id: `history-${i}`,
+      input: `ITEM${i}`,
+      output: '---',
+      mode: 'text-to-morse',
+      timestamp: i,
+    }));
+    localStorageMock.setItem('morse-conversion-history', JSON.stringify(many));
+    localStorageMock.setItem.mockClear();
+
+    const { result } = renderHook(() => useConversionHistory());
+
+    expect(result.current.history).toHaveLength(20);
+    expect(result.current.history[0].input).toBe('ITEM0');
+  });
+});
+
+describe('sanitizeHistory', () => {
+  it('returns an empty array for non-array data', () => {
+    expect(sanitizeHistory(null)).toEqual([]);
+    expect(sanitizeHistory('bad')).toEqual([]);
+    expect(sanitizeHistory({})).toEqual([]);
+  });
+
+  it('cuts very long input and output strings', () => {
+    const result = sanitizeHistory([
+      {
+        id: 'long',
+        input: 'a'.repeat(3000),
+        output: 'b'.repeat(3000),
+        mode: 'morse-to-text',
+        timestamp: 1,
+      },
+    ]);
+
+    expect(result).toHaveLength(1);
+    expect(result[0].input).toHaveLength(2000);
+    expect(result[0].output).toHaveLength(2000);
   });
 });

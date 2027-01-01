@@ -2,6 +2,7 @@ import {
   createPreset,
   isDuplicatePresetName,
   movePreset,
+  PRESET_MAX_COUNT,
   renamePreset,
   sanitizeCustomPresets,
   validatePreset,
@@ -125,5 +126,19 @@ describe('sanitizeCustomPresets', () => {
     expect(result[0]).toEqual({ id: 'c', name: 'Good', text: 'HELLO' });
     expect(result[1].name).toHaveLength(24);
     expect(result[1].text).toHaveLength(200);
+  });
+
+  it('limits the number of saved custom presets', () => {
+    const many = Array.from({ length: PRESET_MAX_COUNT + 10 }, (_, i) => ({
+      id: `custom-${i}`,
+      name: `Preset ${i}`,
+      text: 'HELLO',
+    }));
+
+    const result = sanitizeCustomPresets(many);
+
+    expect(result).toHaveLength(PRESET_MAX_COUNT);
+    expect(result[0].id).toBe('custom-0');
+    expect(result[result.length - 1].id).toBe(`custom-${PRESET_MAX_COUNT - 1}`);
   });
 });

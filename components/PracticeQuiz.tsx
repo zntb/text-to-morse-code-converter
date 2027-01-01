@@ -12,6 +12,10 @@ import { useAudioContext } from '@/lib/useAudioContext';
 import { playTone as playToneAudio } from '@/lib/playTone';
 import { useLocalStorage } from '@/lib/useLocalStorage';
 import {
+  SAVED_DATA_CLEARED_EVENT,
+  STORAGE_KEYS,
+} from '@/lib/safe-storage';
+import {
   clampKochCount,
   getKochCharacters,
   getNextKochCharacter,
@@ -128,11 +132,11 @@ export default function PracticeQuiz() {
   const [speed, setSpeed] = useState(15);
   const [volume, setVolume] = useState(20);
   const [frequency, setFrequency] = useState(700);
-  const [storedKochUnlocked, setStoredKochUnlocked] = useLocalStorage<unknown>(
-    'morse-koch-unlocked',
+  const [kochUnlocked, setKochUnlocked] = useLocalStorage<number>(
+    STORAGE_KEYS.kochUnlocked,
     KOCH_START_COUNT,
+    clampKochCount,
   );
-  const kochUnlocked = clampKochCount(storedKochUnlocked);
   const kochCharacters = useMemo(
     () => getKochCharacters(kochUnlocked),
     [kochUnlocked],
@@ -142,6 +146,24 @@ export default function PracticeQuiz() {
 
   // Audio context (shared hook)
   const { initAudioContext } = useAudioContext({ createAnalyser: true });
+
+  // Reset Koch progress when saved data is cleared from settings.
+  useEffect(() => {
+    const handleSavedDataCleared = () => {
+      setKochUnlocked(KOCH_START_COUNT);
+      setStats(emptyStats());
+      setItemStats({});
+      setCurrentQuestion(null);
+      setOptions([]);
+      setShowResult(false);
+    };
+    window.addEventListener(SAVED_DATA_CLEARED_EVENT, handleSavedDataCleared);
+    return () =>
+      window.removeEventListener(
+        SAVED_DATA_CLEARED_EVENT,
+        handleSavedDataCleared,
+      );
+  }, [setKochUnlocked]);
 
   // Play a single tone (shared utility)
   const playTone = useCallback(
@@ -351,7 +373,7 @@ export default function PracticeQuiz() {
 
   const addNextKochCharacter = () => {
     if (!nextKochCharacter || !kochMasteryReached) return;
-    setStoredKochUnlocked(clampKochCount(kochUnlocked + 1));
+    setKochUnlocked(clampKochCount(kochUnlocked + 1));
     setStats(emptyStats());
     setItemStats({});
     setCurrentQuestion(null);
@@ -360,7 +382,7 @@ export default function PracticeQuiz() {
   };
 
   const resetKochProgress = () => {
-    setStoredKochUnlocked(KOCH_START_COUNT);
+    setKochUnlocked(KOCH_START_COUNT);
     setStats(emptyStats());
     setItemStats({});
     setCurrentQuestion(null);

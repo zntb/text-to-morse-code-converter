@@ -2,6 +2,7 @@ import type { PresetMessage } from '@/lib/types';
 
 export const PRESET_NAME_MAX_LENGTH = 24;
 export const PRESET_TEXT_MAX_LENGTH = 200;
+export const PRESET_MAX_COUNT = 50;
 
 /**
  * Return true when a preset name matches an existing name.
@@ -102,6 +103,7 @@ export function sanitizeCustomPresets(value: unknown): PresetMessage[] {
 
   const presets: PresetMessage[] = [];
   for (const item of value) {
+    if (presets.length >= PRESET_MAX_COUNT) break;
     if (typeof item !== 'object' || item === null) continue;
 
     const { id, name, text } = item as Record<string, unknown>;

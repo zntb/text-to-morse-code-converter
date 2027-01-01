@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import PracticeQuiz from '@/components/PracticeQuiz';
+import { SAVED_DATA_CLEARED_EVENT } from '@/lib/safe-storage';
 
 // Mock AudioContext for quiz playback
 const mockCreateOscillator = jest.fn().mockReturnValue({
@@ -350,5 +351,18 @@ describe('PracticeQuiz', () => {
     ).toBeDisabled();
     expect(screen.queryByText(/Good score!/)).not.toBeInTheDocument();
     expect(screen.getByText(/This set: 7\/10 correct \(70%\)/)).toBeInTheDocument();
+  });
+
+  it('resets Koch progress when saved data is cleared', () => {
+    localStorage.setItem('morse-koch-unlocked', '5');
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Koch'));
+    expect(screen.getByText('5 characters unlocked')).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(new Event(SAVED_DATA_CLEARED_EVENT));
+    });
+
+    expect(screen.getByText('2 characters unlocked')).toBeInTheDocument();
   });
 });

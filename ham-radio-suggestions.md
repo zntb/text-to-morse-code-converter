@@ -2,7 +2,7 @@
 
 This document lists ideas to make the app more useful for amateur radio operators. It also lists safety and reliability fixes. Each item is based on the current code, for example `components/morse-converter.tsx`, `lib/morse-conversion.ts`, `components/PracticeQuiz.tsx`, and `components/MorseToTextConverter.tsx`.
 
-**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Morse decoding now prefers Latin letters, digits, and punctuation, and accepts pasted Unicode dots/dashes and copied audio-symbol text. Text and profile inputs have clear buttons. Presets, station profile, and settings can be exported to and imported from a JSON file. Remaining items are listed below for later phases.
+**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Morse decoding now prefers Latin letters, digits, and punctuation, and accepts pasted Unicode dots/dashes and copied audio-symbol text. Text and profile inputs have clear buttons. Presets, station profile, and settings can be exported to and imported from a JSON file. Saved data is validated with a schema version and can be cleared in one click. Playback components share one AudioContext. Remaining items are listed below for later phases.
 
 ---
 
@@ -265,16 +265,22 @@ The pure helpers are in `lib/share-settings.ts`, with tests in `__tests__/lib/sh
 - **Time estimate:** Playback Settings shows the estimated playback time before playback. Messages of 60 seconds or more get a long-message warning (`estimatePlaybackSeconds`, `formatPlaybackDuration`, `isLongPlayback`).
 - **WAV export:** WAV exports render in chunks with a progress bar and a **Cancel export** button. Cancelling stops the render and shows a message. Exports over 5 minutes are rejected with a clear message (`lib/wav-render.ts`, `WAV_MAX_DURATION_SECONDS`).
 
-### 5.9 Safe local storage — Open
-`useLocalStorage` reads JSON without checking the shape or version. A changed or corrupted entry can break the app (for example, a preset entry that is not an array).
+### 5.9 Safe local storage — Done
+Saved data is checked before the app uses it. Damaged or changed entries fall back to defaults instead of breaking the page.
 
-- Validate stored data and fall back to defaults on mismatch.
-- Add a schema version key.
-- Limit history entries, preset count, and preset length.
-- Handle quota errors and offer a "Clear saved data" button.
+- **Validation:** `useLocalStorage` takes a validate function. Each saved item has a validator: slider values are clamped to the allowed range, true/false values default, the station profile is normalized, custom presets are cleaned, history entries are checked, and the Koch count is clamped. Bad JSON or a wrong shape returns the default value (`lib/useLocalStorage.ts`, `lib/safe-storage.ts`).
+- **Schema version:** the `morse-storage-version` key stores the current schema version (`STORAGE_SCHEMA_VERSION = 1`). Data saved without a version key is still read. Data with an unsupported version is ignored and replaced with defaults.
+- **Limits:** history is limited to 20 entries and long entries are cut to 2000 characters (`HISTORY_MAX_ITEMS`, `sanitizeHistory`). Custom presets are limited to 50 entries, with names up to 24 characters and messages up to 200 characters (`PRESET_MAX_COUNT` in `lib/presets.ts`). The preset form shows a clear message at the limit.
+- **Quota errors:** a failed save sends a window event. The app shows a clear message that storage is full and points to the Clear saved data button. Other blocked-storage errors show a different message (`isQuotaExceededError`, `notifyStorageError`).
+- **Clear saved data:** Playback Settings has a **Saved Data** section with a **Clear saved data** button. It removes all `morse-` keys, resets playback settings, station profile, custom presets, history, and Koch progress to defaults, and shows a confirmation message (`clearSavedData`, `handleClearSavedData`).
 
-### 5.10 Audio context cleanup — Open
-Several components create their own `AudioContext` (decoder, test microphone, reference playback). Browsers limit the number of contexts per page. Reuse one shared context where possible, and close temporary ones on stop and unmount.
+### 5.10 Audio context cleanup — Done
+Playback components now share one `AudioContext` instead of opening one per component.
+
+- **Shared manager:** `lib/audio-context.ts` creates one shared context on first use (`acquireSharedAudioContext`). `useAudioContext` keeps a user count and closes the shared context when the last component unmounts (`retainSharedAudioContext`, `releaseSharedAudioContext`).
+- **Shared playback:** the converter, practice quiz, QSO simulator, keyer practice, contest drills, character reference table, and Q-code table all use the shared hook.
+- **Temporary contexts:** microphone decoding, the microphone test, and audio file decoding create a temporary context with `createTemporaryAudioContext` and close it on stop, error, and unmount with `closeAudioContext`.
+- **Safe close:** `closeAudioContext` ignores already closed contexts and close errors, so cleanup cannot throw.
 
 ### 5.11 Accessibility and clarity — Partial
 - Status notices use `role="alert"` / `role="status"` and `aria-live`.
@@ -304,6 +310,8 @@ Added tests for:
 - Saved settings storage keys, waveform and boolean validation, and reload persistence for waveform, repeat, and Farnsworth timing (`__tests__/lib/saved-settings.test.ts`, `e2e/remember-settings.spec.ts`).
 - WAV export options, schedule building for repeats and lead-in, and the exported WAV file header checks (`__tests__/lib/wav-export.test.ts`, `__tests__/components/ControlPanel.test.tsx`, `e2e/wav-export.spec.ts`).
 - Input limits, playback time estimates, chunked playback schedule, WAV render progress and cancel, and long-export checks (`__tests__/lib/input-limits.test.ts`, `__tests__/lib/playback.test.ts`, `__tests__/lib/wav-render.test.ts`, `__tests__/lib/wav-export.test.ts`, `__tests__/components/MorseTextDisplay.test.tsx`, `__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `e2e/long-input.spec.ts`).
+- Safe local storage: schema version checks, corrupted JSON fallback, validators, history and preset limits, quota errors, the Clear saved data button, and start with corrupted data (`__tests__/lib/safe-storage.test.ts`, `__tests__/lib/useLocalStorage.test.ts`, `__tests__/lib/useConversionHistory.test.ts`, `__tests__/lib/presets.test.ts`, `__tests__/components/PresetButtons.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/PracticeQuiz.test.tsx`, `e2e/safe-storage.spec.ts`).
+- Shared AudioContext reuse and cleanup, temporary context close, and hook unmount release (`__tests__/lib/audio-context.test.ts`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 

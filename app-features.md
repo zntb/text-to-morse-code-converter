@@ -274,6 +274,22 @@ Would you like me to implement any of these improvements? I recommend starting w
 - New `components/QCodeTable.tsx` with search, group filters, and click-to-play audio
 - Data in `lib/ham-reference.ts`: Q-codes, CW abbreviations, and prosigns
 
+### Safe Local Storage
+- Stored data is checked before use: each saved item has a validator, and bad JSON or a wrong shape falls back to the default (`lib/useLocalStorage.ts`, `lib/safe-storage.ts`)
+- Schema version key `morse-storage-version` (`STORAGE_SCHEMA_VERSION = 1`); data without a version key is still read, and data with an unsupported version is replaced with defaults
+- History is limited to 20 entries (strings cut to 2000 characters); custom presets are limited to 50 entries with names up to 24 characters and messages up to 200 characters (`PRESET_MAX_COUNT`)
+- The preset form shows a clear message when the custom preset limit is reached
+- Storage quota errors show a clear message that points to the Clear saved data button; blocked-storage errors show a different message
+- **Saved Data** section in Playback Settings with a **Clear saved data** button: removes all `morse-` keys and resets settings, station profile, custom presets, history, and Koch progress to defaults
+- Tests in `__tests__/lib/safe-storage.test.ts`, `__tests__/lib/useLocalStorage.test.ts`, `__tests__/lib/useConversionHistory.test.ts`, `__tests__/lib/presets.test.ts`, `__tests__/components/PresetButtons.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/PracticeQuiz.test.tsx`, and `e2e/safe-storage.spec.ts`
+
+### Audio Context Cleanup
+- Playback components share one `AudioContext` through `useAudioContext` and `lib/audio-context.ts`
+- The shared context closes when the last component unmounts
+- Microphone decoding, the microphone test, and audio file decoding use a temporary context that closes on stop, error, and unmount
+- `closeAudioContext` ignores already closed contexts and close errors
+- Tests in `__tests__/lib/audio-context.test.ts`
+
 ### Safety and Error Handling
 - Screen flash limited to 3 per second; off at normal speeds; respects `prefers-reduced-motion`; can be disabled in settings
 - Output gain capped at 0.6 and playback has a soft start
@@ -282,6 +298,8 @@ Would you like me to implement any of these improvements? I recommend starting w
 - `Escape` stops playback only; Reset shows an Undo action
 - Unsupported characters are listed in a warning and marked in the Morse output
 - WAV export uses the selected waveform and the WAV export options (repeat count, VOX lead-in, sample rate)
+- Saved data is validated with a schema version; damaged data falls back to defaults, and **Clear saved data** resets saved data in one click
+- Playback components share one AudioContext; temporary microphone and file-decoding contexts close when they are no longer used
 
 ### Tests
 - Prosign and mapping tests in `__tests__/lib/morse-conversion.test.ts`
