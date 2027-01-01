@@ -1,32 +1,51 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import PracticeQuiz from '@/components/PracticeQuiz';
 import { SAVED_DATA_CLEARED_EVENT } from '@/lib/safe-storage';
 
 // Mock AudioContext for quiz playback
+const mockOscillatorFrequency = { setValueAtTime: jest.fn() };
 const mockCreateOscillator = jest.fn().mockReturnValue({
   type: '',
-  frequency: { setValueAtTime: jest.fn() },
+  frequency: mockOscillatorFrequency,
   connect: jest.fn(),
   start: jest.fn(),
   stop: jest.fn(),
   disconnect: jest.fn(),
 });
 
+const mockGainParam = {
+  value: 0,
+  setValueAtTime: jest.fn(),
+  linearRampToValueAtTime: jest.fn(),
+  setValueCurveAtTime: jest.fn(),
+};
 const mockCreateGain = jest.fn().mockReturnValue({
-  gain: {
-    value: 0,
-    setValueAtTime: jest.fn(),
-    linearRampToValueAtTime: jest.fn(),
-  },
+  gain: mockGainParam,
   connect: jest.fn(),
+  disconnect: jest.fn(),
+});
+
+const mockCreateBuffer = jest.fn(
+  (_channels: number, length: number) => ({
+    getChannelData: jest.fn(() => new Float32Array(length)),
+  }),
+);
+const mockCreateBufferSource = jest.fn().mockReturnValue({
+  buffer: null,
+  loop: false,
+  connect: jest.fn(),
+  start: jest.fn(),
+  stop: jest.fn(),
   disconnect: jest.fn(),
 });
 
 const mockAudioContext = {
   createOscillator: mockCreateOscillator,
   createGain: mockCreateGain,
+  createBuffer: mockCreateBuffer,
+  createBufferSource: mockCreateBufferSource,
   createAnalyser: jest.fn().mockReturnValue({
     fftSize: 512,
     frequencyBinCount: 256,
@@ -34,6 +53,7 @@ const mockAudioContext = {
     disconnect: jest.fn(),
   }),
   destination: 'mock-destination',
+  sampleRate: 8000,
   state: 'running',
   resume: jest.fn().mockResolvedValue(undefined),
   currentTime: 0,
@@ -205,6 +225,105 @@ describe('PracticeQuiz', () => {
     render(<PracticeQuiz />);
     fireEvent.click(screen.getByText('Start Quiz'));
     expect(screen.queryByText(/Slow Repeat/)).not.toBeInTheDocument();
+  });
+
+  it('shows optional band conditions only in listening mode', () => {
+    render(<PracticeQuiz />);
+    expect(screen.queryByText('Band Conditions')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Listen (head copy)'));
+    expect(screen.getByText('Band Conditions')).toBeInTheDocument();
+
+    const noiseSwitch = screen.getByRole('switch', {
+      name: 'White noise (QRN)',
+    });
+    const fadingSwitch = screen.getByRole('switch', {
+      name: 'Fading (QSB)',
+    });
+    const pileupSwitch = screen.getByRole('switch', {
+      name: 'Second station / pileup (QRM)',
+    });
+    expect(noiseSwitch).toHaveAttribute('aria-checked', 'false');
+    expect(fadingSwitch).toHaveAttribute('aria-checked', 'false');
+    expect(pileupSwitch).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByLabelText('Signal-to-noise (dB)')).not.toBeInTheDocument();
+
+    fireEvent.click(noiseSwitch);
+    expect(noiseSwitch).toHaveAttribute('aria-checked', 'true');
+    const snrSlider = screen.getByLabelText('Signal-to-noise (dB)');
+    expect(snrSlider).toHaveValue('10');
+    expect(screen.getByText('10 dB')).toBeInTheDocument();
+
+    fireEvent.change(snrSlider, { target: { value: '25' } });
+    expect(screen.getByText('25 dB')).toBeInTheDocument();
+
+    fireEvent.click(fadingSwitch);
+    expect(fadingSwitch).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('shows the second station pitch and updates it with the wanted pitch', () => {
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Listen (head copy)'));
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Second station / pileup (QRM)' }),
+    );
+
+    expect(
+      screen.getByText(/Second station pitch: 920 Hz\./),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Wanted pitch: 700 Hz\./)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Frequency (Hz)'), {
+      target: { value: '1000' },
+    });
+    expect(
+      screen.getByText(/Second station pitch: 780 Hz\./),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Wanted pitch: 1000 Hz\./)).toBeInTheDocument();
+  });
+
+  it('plays a wanted tone with noise, fading, and a second station', async () => {
+    const values = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+    let index = 0;
+    jest.spyOn(Math, 'random').mockImplementation(
+      () => values[index++ % values.length],
+    );
+
+    render(<PracticeQuiz />);
+    fireEvent.click(screen.getByText('Listen (head copy)'));
+    const noiseSwitch = screen.getByRole('switch', {
+      name: 'White noise (QRN)',
+    });
+    const fadingSwitch = screen.getByRole('switch', {
+      name: 'Fading (QSB)',
+    });
+    const pileupSwitch = screen.getByRole('switch', {
+      name: 'Second station / pileup (QRM)',
+    });
+    fireEvent.click(noiseSwitch);
+    fireEvent.click(fadingSwitch);
+    fireEvent.click(pileupSwitch);
+    expect(noiseSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(fadingSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(pileupSwitch).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByText('Start Quiz'));
+
+    await waitFor(
+      () => {
+        expect(mockCreateBufferSource).toHaveBeenCalled();
+        expect(mockCreateBuffer).toHaveBeenCalledWith(1, 16000, 8000);
+        expect(mockGainParam.setValueCurveAtTime).toHaveBeenCalled();
+        expect(mockOscillatorFrequency.setValueAtTime).toHaveBeenCalledWith(
+          920,
+          expect.any(Number),
+        );
+        expect(mockOscillatorFrequency.setValueAtTime).toHaveBeenCalledWith(
+          700,
+          expect.any(Number),
+        );
+      },
+      { timeout: 2000 },
+    );
   });
 
   it('tracks per-character accuracy and shows the weakest character first', () => {

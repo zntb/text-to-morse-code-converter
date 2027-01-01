@@ -90,7 +90,7 @@ A modern, feature-rich web application for converting text to Morse code with re
 
 ### 📚 Learning & Practice
 
-- **Practice Quiz Mode**: Quiz system to test users on Morse code characters or CW words with progressive difficulty. Includes **Listen (head copy)** mode where the pattern stays hidden until you answer, with **Play Again** and **Slow Repeat** buttons and a weakest-items accuracy list.
+- **Practice Quiz Mode**: Quiz system to test users on Morse code characters or CW words with progressive difficulty. Includes **Listen (head copy)** mode where the pattern stays hidden until you answer, with **Play Again** and **Slow Repeat** buttons and a weakest-items accuracy list. Optional **Band Conditions** add white noise at a chosen SNR, slow fading (QSB), and a second station sending at a different pitch (QRM pileup).
 - **Koch Drill Sets**: Learn characters in the standard Koch order. Start with K and M and unlock the next character after a good score (at least 10 answers and 80% accuracy). Progress is saved on this device.
 - **On-Air QSO Simulator**: Practice a full short CW contact with a random station: answer a CQ call, exchange signal reports, name, QTH, and rig, then sign off with 73 and `<SK>`. Get hints for missing parts and hear each station message at normal or slow speed.
 - **Paddle and Straight-Key Practice**: Use `Z`/`X` (or the left/right arrow keys) as iambic paddles, or hold Space as a straight key. See the decoded characters, check element and gap timing, and highlight timing errors. Includes iambic Mode A/B and a dit/dah memory toggle.

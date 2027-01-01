@@ -7,7 +7,19 @@ import { Volume2, RotateCcw, Trophy, Target, Zap } from 'lucide-react';
 import { MORSE_CODE_MAP } from '@/morse-code-data';
 import { AUDIO_SLIDER_CONFIG, calculateTiming } from '@/lib/constants';
 import AudioSlider from './AudioSlider';
+import SwitchToggle from './SwitchToggle';
 import { sleep } from '@/lib/utils';
+import {
+  BAND_CONDITION_CONFIG,
+  DEFAULT_BAND_CONDITIONS,
+  clampSnrDb,
+  createBandAudioBed,
+  getBandGainMix,
+  getInterferingFrequency,
+  type BandAudioBed,
+  type BandConditionSettings,
+} from '@/lib/band-conditions';
+import { buildPlaybackToneSchedule } from '@/lib/playback';
 import { useAudioContext } from '@/lib/useAudioContext';
 import { playTone as playToneAudio } from '@/lib/playTone';
 import { useLocalStorage } from '@/lib/useLocalStorage';
@@ -132,6 +144,9 @@ export default function PracticeQuiz() {
   const [speed, setSpeed] = useState(15);
   const [volume, setVolume] = useState(20);
   const [frequency, setFrequency] = useState(700);
+  const [bandConditions, setBandConditions] = useState<BandConditionSettings>(
+    DEFAULT_BAND_CONDITIONS,
+  );
   const [kochUnlocked, setKochUnlocked] = useLocalStorage<number>(
     STORAGE_KEYS.kochUnlocked,
     KOCH_START_COUNT,
@@ -167,7 +182,11 @@ export default function PracticeQuiz() {
 
   // Play a single tone (shared utility)
   const playTone = useCallback(
-    async (type: 'dot' | 'dash', wpm: number): Promise<void> => {
+    async (
+      type: 'dot' | 'dash',
+      wpm: number,
+      output?: { destination: AudioNode; volumePercent: number },
+    ): Promise<void> => {
       const context = initAudioContext();
       if (!context) throw new Error('AudioContext not available');
 
@@ -177,9 +196,10 @@ export default function PracticeQuiz() {
 
       await playToneAudio(context, type, {
         frequency,
-        volume,
+        volume: output?.volumePercent ?? volume,
         waveform: 'sine',
         speed: wpm,
+        destination: output?.destination,
       });
     },
     [frequency, volume, initAudioContext],
@@ -199,9 +219,37 @@ export default function PracticeQuiz() {
         return;
       }
 
+      let bandBed: BandAudioBed | null = null;
+
       try {
         await context.resume();
         const { elementGap, letterGap } = calculateTiming(wpm, false);
+        const hasBandConditions =
+          bandConditions.noiseEnabled ||
+          bandConditions.fadingEnabled ||
+          bandConditions.pileupEnabled;
+        let toneOutput:
+          | { destination: AudioNode; volumePercent: number }
+          | undefined;
+        if (hasBandConditions) {
+          const mix = getBandGainMix(volume, bandConditions);
+          const schedule = buildPlaybackToneSchedule(
+            currentQuestion.morse,
+            calculateTiming(wpm, false),
+          );
+          bandBed = createBandAudioBed(context, {
+            noiseGain: mix.noiseGain,
+            interfererGain: mix.interfererGain,
+            interfererFrequency: getInterferingFrequency(frequency),
+            fading: bandConditions.fadingEnabled,
+            durationSeconds: schedule.totalDurationSeconds + letterGap,
+            waveform: 'sine',
+          });
+          toneOutput = {
+            destination: bandBed.output,
+            volumePercent: mix.signalGain * 100,
+          };
+        }
         const letters = currentQuestion.morse.split(' ');
 
         for (let l = 0; l < letters.length; l++) {
@@ -211,9 +259,9 @@ export default function PracticeQuiz() {
           for (let i = 0; i < code.length; i++) {
             const char = code[i];
             if (char === '.') {
-              await playTone('dot', wpm);
+              await playTone('dot', wpm, toneOutput);
             } else if (char === '-') {
-              await playTone('dash', wpm);
+              await playTone('dash', wpm, toneOutput);
             }
 
             if (i < code.length - 1) {
@@ -227,10 +275,20 @@ export default function PracticeQuiz() {
       } catch (error) {
         console.error('Error playing morse code:', error);
       } finally {
+        bandBed?.stop();
         setIsPlaying(false);
       }
     },
-    [currentQuestion, isPlaying, speed, playTone, initAudioContext],
+    [
+      currentQuestion,
+      isPlaying,
+      speed,
+      playTone,
+      initAudioContext,
+      volume,
+      bandConditions,
+      frequency,
+    ],
   );
 
   // Generate a new question
@@ -471,6 +529,76 @@ export default function PracticeQuiz() {
             </Button>
           </div>
         </div>
+
+        {/* Optional band conditions for listening practice */}
+        {isListening && (
+          <div className='space-y-3 rounded-md border p-3'>
+            <div className='space-y-1'>
+              <h3 className='text-sm font-medium'>Band Conditions</h3>
+              <p className='text-xs text-muted-foreground'>
+                Add noise, fading, or a second station to train your copy
+                under real band conditions.
+              </p>
+            </div>
+            <SwitchToggle
+              id='practice-noise-toggle'
+              checked={bandConditions.noiseEnabled}
+              onCheckedChange={checked =>
+                setBandConditions(prev => ({
+                  ...prev,
+                  noiseEnabled: checked,
+                }))
+              }
+              label='White noise (QRN)'
+            />
+            {bandConditions.noiseEnabled && (
+              <AudioSlider
+                id='practice-snr'
+                label='Signal-to-noise (dB)'
+                value={[bandConditions.snrDb]}
+                onValueChange={([v]) =>
+                  setBandConditions(prev => ({
+                    ...prev,
+                    snrDb: clampSnrDb(v),
+                  }))
+                }
+                min={BAND_CONDITION_CONFIG.SNR_MIN_DB}
+                max={BAND_CONDITION_CONFIG.SNR_MAX_DB}
+                step={1}
+                unit='dB'
+                variant='native'
+              />
+            )}
+            <SwitchToggle
+              id='practice-fading-toggle'
+              checked={bandConditions.fadingEnabled}
+              onCheckedChange={checked =>
+                setBandConditions(prev => ({
+                  ...prev,
+                  fadingEnabled: checked,
+                }))
+              }
+              label='Fading (QSB)'
+            />
+            <SwitchToggle
+              id='practice-pileup-toggle'
+              checked={bandConditions.pileupEnabled}
+              onCheckedChange={checked =>
+                setBandConditions(prev => ({
+                  ...prev,
+                  pileupEnabled: checked,
+                }))
+              }
+              label='Second station / pileup (QRM)'
+            />
+            {bandConditions.pileupEnabled && (
+              <p className='text-xs text-muted-foreground'>
+                Second station pitch: {getInterferingFrequency(frequency)} Hz.
+                Wanted pitch: {frequency} Hz.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Difficulty Selection */}
         <div className='space-y-2'>

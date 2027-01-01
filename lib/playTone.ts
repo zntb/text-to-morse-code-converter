@@ -9,6 +9,8 @@ export interface PlayToneOptions {
   waveform: OscillatorType;
   /** Optional AnalyserNode to route audio through (for waveform visualization) */
   analyser?: AnalyserNode | null;
+  /** Optional destination node. Defaults to the audio context destination. */
+  destination?: AudioNode | null;
   /** Override duration in seconds. If omitted, calculated from type and speed. */
   duration?: number;
   /** WPM speed — used to calculate duration when duration is not provided */
@@ -33,6 +35,7 @@ export async function playTone(
     volume,
     waveform,
     analyser = null,
+    destination = null,
     duration: overrideDuration,
     speed,
   } = options;
@@ -55,7 +58,7 @@ export async function playTone(
     gainNode.connect(analyser);
     analyser.connect(context.destination);
   } else {
-    gainNode.connect(context.destination);
+    gainNode.connect(destination ?? context.destination);
   }
 
   const currentTime = context.currentTime;

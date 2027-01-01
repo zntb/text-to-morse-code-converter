@@ -2,7 +2,7 @@
 
 This document lists ideas to make the app more useful for amateur radio operators. It also lists safety and reliability fixes. Each item is based on the current code, for example `components/morse-converter.tsx`, `lib/morse-conversion.ts`, `components/PracticeQuiz.tsx`, and `components/MorseToTextConverter.tsx`.
 
-**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Morse decoding now prefers Latin letters, digits, and punctuation, and accepts pasted Unicode dots/dashes and copied audio-symbol text. Text and profile inputs have clear buttons. Presets, station profile, and settings can be exported to and imported from a JSON file. Saved data is validated with a schema version and can be cleared in one click. Playback components share one AudioContext. Screen-reader labels, keyboard focus, mobile sheet focus order, and contrast fixes are complete. Remaining items are listed below for later phases.
+**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Practice includes listening practice, Koch drill sets, realistic noise and fading, the QSO simulator, keyer practice, and callsign and contest drills. Morse decoding now prefers Latin letters, digits, and punctuation, and accepts pasted Unicode dots/dashes and copied audio-symbol text. Text and profile inputs have clear buttons. Presets, station profile, and settings can be exported to and imported from a JSON file. Saved data is validated with a schema version and can be cleared in one click. Playback components share one AudioContext. The first client render matches the server render, so saved settings restore after hydration without a hydration error. Screen-reader labels, keyboard focus, mobile sheet focus order, and contrast fixes are complete. All planned phases are complete; one small clipboard error item remains in section 5.5.
 
 ---
 
@@ -88,7 +88,7 @@ The practice quiz (`components/PracticeQuiz.tsx`) now has a **Listen (head copy)
 - **Tracked accuracy:** each answer updates accuracy for that character or word. The **Weakest characters** (or **Weakest words**) list is sorted lowest accuracy first, then by most attempts, and shows accuracy and correct/attempt counts.
 - The **Read Morse** mode keeps the original visual quiz behavior.
 
-The tests are in `__tests__/components/PracticeQuiz.test.tsx`.
+The tests are in `__tests__/components/PracticeQuiz.test.tsx`. Optional noise, fading (QSB), and pileup (QRM) practice are in section 2.3.
 
 ### 2.2 Koch-style character order and drill sets — Done
 The practice quiz has a **Koch** option next to the existing difficulty presets (`lib/koch.ts`, `components/PracticeQuiz.tsx`):
@@ -103,13 +103,14 @@ The practice quiz has a **Koch** option next to the existing difficulty presets 
 
 The helpers are tested in `__tests__/lib/koch.test.ts` and the quiz flow in `__tests__/components/PracticeQuiz.test.tsx`.
 
-### 2.3 Realistic noise and fading
-Operators copy through QRM, QRN, and QSB. Add optional background audio:
+### 2.3 Realistic noise and fading — Done
+Operators copy through QRM, QRN, and QSB. Listening practice now has an optional **Band Conditions** section (`components/PracticeQuiz.tsx`, `lib/band-conditions.ts`):
 
-- White noise at a chosen signal-to-noise level.
-- Fading (slow volume changes).
-- A second station sending at the same time for pileup practice.
-- Different tone pitches for the wanted and interfering signals.
+- **White noise (QRN):** a switch turns on noise and shows a **Signal-to-noise (dB)** slider from 0 to 30 dB (default 10 dB). Lower values make the noise louder. The wanted signal and noise split the output volume so the total stays inside the hearing-safety gain cap.
+- **Fading (QSB):** a switch adds a slow volume fade (about 0.18 Hz, between 35% and 100% gain) for the length of the pass.
+- **Second station / pileup (QRM):** a switch adds a second station sending `CQ CQ DE K1ABC K` at 15 WPM, at a different pitch (about 220 Hz away, kept inside the 300–1000 Hz range). The panel shows the second-station pitch and the wanted pitch, and the pitch updates when the wanted frequency changes.
+- All three effects are off by default, so normal listening practice is unchanged. The wanted tone goes through the band output node so fading and volume sharing apply to all audio.
+- Tests are in `__tests__/lib/band-conditions.test.ts`, `__tests__/components/PracticeQuiz.test.tsx`, and `e2e/band-conditions.spec.ts`.
 
 ### 2.4 On-air QSO simulator — Done
 Practice mode now has an **On-Air QSO Simulator** tab (`components/QsoSimulator.tsx`) next to the practice quiz:
@@ -320,6 +321,8 @@ Added tests for:
 - Accessibility and clarity: slider names and spoken values, labeled icon buttons, pressed and expanded states, spoken dot/dash labels, mobile sheet dialog behavior, focus trap, Escape close, and focus return (`__tests__/components/Sheet.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/MorseOutputDisplay.test.tsx`, `__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/ConverterHeader.test.tsx`, `__tests__/components/CharacterReferenceTable.test.tsx`, `__tests__/components/QCodeTable.test.tsx`, `e2e/accessibility.spec.ts`).
 - Microphone error messages and end-to-end error handling: denied microphone permission, a text upload over 1 MB, an audio upload over 10 MB, an unsupported audio file type, and an invalid audio file (`__tests__/lib/utils.test.ts`, `e2e/error-handling.spec.ts`).
 - Escape and Undo flow: Escape stops playback and keeps the text and settings; Reset asks for confirmation, clears the input, and Undo restores the text, speed, and frequency (`e2e/escape-undo.spec.ts`).
+- Realistic noise and fading: SNR clamping, noise share, gain mix cap, second-station pitch selection, fading curve, Web Audio noise/fade/second-station scheduling, practice controls, and listening playback with all conditions on (`__tests__/lib/band-conditions.test.ts`, `__tests__/components/PracticeQuiz.test.tsx`, `e2e/band-conditions.spec.ts`).
+- Hydration safety: saved setting values load after the first render so the server and client HTML match; `useLocalStorage` starts with the default value, then loads the saved value after mount, and a browser check confirms a saved 40 WPM speed restores without a hydration error (`__tests__/lib/useLocalStorage.test.ts`, `e2e/remember-settings.spec.ts`).
 
 All items in this section are complete.
 
@@ -331,7 +334,7 @@ All items in this section are complete.
 | --- | --- | --- |
 | 1. Safety and fixes | Flashing limit, hearing cap, no mic prompt on load, Escape fix, visible errors, unknown-character warning, WAV waveform fix | Done |
 | 2. Core ham features | Prosigns, station profile, QSO presets, Q-code table, better decoder | Done |
-| 3. Practice | Listening mode (done), Koch order (done), noise/fading, QSO simulator (done), keyboard keyer (done), callsign and contest drills (done) | Mostly done (noise/fading remains) |
+| 3. Practice | Listening mode (done), Koch order (done), noise/fading (done), QSO simulator (done), keyboard keyer (done), callsign and contest drills (done) | Done |
 | 4. Polish | Audio file decode, quick speed buttons (done), settings persistence (done), preset import/export (done), band-plan helper | Done |
 
-Phase 2 is complete. In Phase 3, only the noise and fading practice work remains.
+All planned phases are complete. One small open item remains in section 5.5: show an error when copying to the clipboard fails.

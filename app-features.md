@@ -167,6 +167,15 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Tracks per-character (or per-word) accuracy and shows the weakest items first with accuracy and counts
 - Tests in `__tests__/components/PracticeQuiz.test.tsx`
 
+### Realistic Noise and Fading
+- Optional **Band Conditions** section in listening practice (`components/PracticeQuiz.tsx`, `lib/band-conditions.ts`)
+- **White noise (QRN):** switch plus a **Signal-to-noise (dB)** slider from 0 to 30 dB (default 10 dB); lower values make noise louder
+- **Fading (QSB):** slow volume fade between 35% and 100% gain for the length of the pass
+- **Second station / pileup (QRM):** a second station sends `CQ CQ DE K1ABC K` at 15 WPM, about 220 Hz from the wanted tone, always inside 300–1000 Hz
+- The panel shows the second-station pitch and wanted pitch; the total gain stays inside the hearing-safety cap
+- All effects are off by default; `lib/playTone.ts` can route the wanted tone through the band output node
+- Tests in `__tests__/lib/band-conditions.test.ts`, `__tests__/components/PracticeQuiz.test.tsx`, and `e2e/band-conditions.spec.ts`
+
 ### Koch-Style Character Order and Drill Sets
 - New **Koch** difficulty option with the standard Koch order: K, M, R, S, U, A, P, T, L, O, W, I, N, J, E, F, G, H, Z, D, B, X, C, V, Y, Q, then numbers 0–9 and punctuation
 - Starts with 2 characters (K, M) and shows the current drill set
