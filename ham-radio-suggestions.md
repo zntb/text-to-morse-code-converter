@@ -2,7 +2,7 @@
 
 This document lists ideas to make the app more useful for amateur radio operators. It also lists safety and reliability fixes. Each item is based on the current code, for example `components/morse-converter.tsx`, `lib/morse-conversion.ts`, `components/PracticeQuiz.tsx`, and `components/MorseToTextConverter.tsx`.
 
-**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Morse decoding now prefers Latin letters, digits, and punctuation, and accepts pasted Unicode dots/dashes and copied audio-symbol text. Text and profile inputs have clear buttons. Presets, station profile, and settings can be exported to and imported from a JSON file. Saved data is validated with a schema version and can be cleared in one click. Playback components share one AudioContext. Remaining items are listed below for later phases.
+**Status:** Phase 1 (safety and fixes), prosigns, station profile, QSO presets (with custom preset management), the Q-code reference table, the CW decoder with speed handling, audio file decoding, and the band-plan and frequency helper are implemented. Morse decoding now prefers Latin letters, digits, and punctuation, and accepts pasted Unicode dots/dashes and copied audio-symbol text. Text and profile inputs have clear buttons. Presets, station profile, and settings can be exported to and imported from a JSON file. Saved data is validated with a schema version and can be cleared in one click. Playback components share one AudioContext. Screen-reader labels, keyboard focus, mobile sheet focus order, and contrast fixes are complete. Remaining items are listed below for later phases.
 
 ---
 
@@ -282,9 +282,14 @@ Playback components now share one `AudioContext` instead of opening one per comp
 - **Temporary contexts:** microphone decoding, the microphone test, and audio file decoding create a temporary context with `createTemporaryAudioContext` and close it on stop, error, and unmount with `closeAudioContext`.
 - **Safe close:** `closeAudioContext` ignores already closed contexts and close errors, so cleanup cannot throw.
 
-### 5.11 Accessibility and clarity — Partial
+### 5.11 Accessibility and clarity — Done
 - Status notices use `role="alert"` / `role="status"` and `aria-live`.
-- Still open: label every slider, select, and icon button for screen readers; do not use color alone to mean dot or dash; check keyboard focus order on mobile sheets; check contrast of muted text and flash colors.
+- **Slider, select, and input labels:** each slider has a screen-reader name and a spoken value (`15 WPM`, `700 Hz`, `50%`, and so on) in `components/AudioSlider.tsx`, `components/PlaybackProgress.tsx`, and the receive speed, tone, and keyer sliders. The microphone select has a real label, and the text and Morse input boxes have accessible names.
+- **Icon and toggle buttons:** Play/Stop, copy, history delete, and sheet close icon buttons have clear accessible names, not only tooltips. Mode, audio input, waveform, repeat, category, group, exercise, and keyer buttons use `aria-pressed`. The Character Reference and Q-code card headers are real buttons with `aria-expanded`.
+- **Dot/dash clarity:** dots and dashes keep their glyph shape and get spoken labels (`dot`, `dash`, `dot, current`, `dash, current`). The LED has the visible DOT/DASH text plus `role="img"` and a spoken dot, dash, or idle label. Dot and dash text, flash rings, and result colors use stronger light and dark values. The muted text color now has at least 6.3:1 contrast on background, card, and muted surfaces in both themes, and the low-opacity muted text is removed.
+- **Mobile sheet focus order:** the bottom sheet is a modal dialog (`role="dialog"`, `aria-modal`, `aria-labelledby`, `aria-describedby`). Closed content is hidden from screen readers and tab order (`aria-hidden`, `inert`). On open, focus moves to the Close button; Tab and Shift+Tab stay inside the sheet; Escape closes it; focus returns to the button that opened it.
+- **Visible keyboard focus:** a global `:focus-visible` outline covers controls that do not set their own focus ring.
+- Tests are in `__tests__/components/Sheet.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/MorseOutputDisplay.test.tsx`, `__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/CharacterReferenceTable.test.tsx`, `__tests__/components/QCodeTable.test.tsx`, `__tests__/components/ConverterHeader.test.tsx`, `__tests__/components/PlaybackProgress.test.tsx`, and `e2e/accessibility.spec.ts`.
 
 ### 5.12 Tests for the new logic — Partial
 Added tests for:
@@ -312,6 +317,7 @@ Added tests for:
 - Input limits, playback time estimates, chunked playback schedule, WAV render progress and cancel, and long-export checks (`__tests__/lib/input-limits.test.ts`, `__tests__/lib/playback.test.ts`, `__tests__/lib/wav-render.test.ts`, `__tests__/lib/wav-export.test.ts`, `__tests__/components/MorseTextDisplay.test.tsx`, `__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `e2e/long-input.spec.ts`).
 - Safe local storage: schema version checks, corrupted JSON fallback, validators, history and preset limits, quota errors, the Clear saved data button, and start with corrupted data (`__tests__/lib/safe-storage.test.ts`, `__tests__/lib/useLocalStorage.test.ts`, `__tests__/lib/useConversionHistory.test.ts`, `__tests__/lib/presets.test.ts`, `__tests__/components/PresetButtons.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/PracticeQuiz.test.tsx`, `e2e/safe-storage.spec.ts`).
 - Shared AudioContext reuse and cleanup, temporary context close, and hook unmount release (`__tests__/lib/audio-context.test.ts`).
+- Accessibility and clarity: slider names and spoken values, labeled icon buttons, pressed and expanded states, spoken dot/dash labels, mobile sheet dialog behavior, focus trap, Escape close, and focus return (`__tests__/components/Sheet.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/MorseOutputDisplay.test.tsx`, `__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/ConverterHeader.test.tsx`, `__tests__/components/CharacterReferenceTable.test.tsx`, `__tests__/components/QCodeTable.test.tsx`, `e2e/accessibility.spec.ts`).
 
 Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
 

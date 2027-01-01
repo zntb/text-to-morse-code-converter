@@ -59,11 +59,15 @@ const MorseOutputDisplay = memo(function MorseOutputDisplay({
                   size='icon'
                   className='h-8 w-8'
                   title='Copy morse code'
+                  aria-label='Copy Morse code'
                 >
                   {copied ? (
-                    <Check className='h-4 w-4 text-green-500' />
+                    <Check
+                      className='h-4 w-4 text-green-700 dark:text-green-400'
+                      aria-hidden='true'
+                    />
                   ) : (
-                    <Copy className='h-4 w-4' />
+                    <Copy className='h-4 w-4' aria-hidden='true' />
                   )}
                 </Button>
               </DropdownMenuTrigger>
@@ -98,7 +102,7 @@ const MorseOutputDisplay = memo(function MorseOutputDisplay({
                 />
               ))
           ) : (
-            <span className='text-muted-foreground/50 italic'>
+            <span className='text-muted-foreground italic'>
               Morse code will appear here...
             </span>
           )}
@@ -108,19 +112,27 @@ const MorseOutputDisplay = memo(function MorseOutputDisplay({
       {/* Legend */}
       <div className='flex items-center gap-4 text-xs text-muted-foreground'>
         <div className='flex items-center gap-1.5'>
-          <span className='inline-block w-3 h-3 rounded bg-blue-500/20 text-center leading-3 text-blue-500'>
+          <span
+            aria-hidden='true'
+            className='inline-block h-3 w-3 rounded bg-blue-500/20 text-center leading-3 text-blue-700 dark:text-blue-400'
+          >
             ·
           </span>
           <span>Dot</span>
         </div>
         <div className='flex items-center gap-1.5'>
-          <span className='inline-block w-3 h-3 rounded bg-orange-500/20 text-center leading-3 text-orange-500'>
+          <span
+            aria-hidden='true'
+            className='inline-block h-3 w-3 rounded bg-orange-500/20 text-center leading-3 text-orange-700 dark:text-orange-400'
+          >
             −
           </span>
           <span>Dash</span>
         </div>
         <div className='flex items-center gap-1.5'>
-          <span className='text-primary/60'>|</span>
+          <span aria-hidden='true' className='text-muted-foreground'>
+            |
+          </span>
           <span>Letter gap</span>
         </div>
       </div>
@@ -137,14 +149,15 @@ interface MorseCharProps {
 const MorseChar = memo(
   React.forwardRef<HTMLSpanElement, MorseCharProps>(
     ({ char, isHighlighted, currentDotDashType }, ref) => {
-      // Styling based on character type
+      // Styling based on character type. The glyph shape and the spoken
+      // label show dot and dash, so color is not the only cue.
       let charClass = '';
       if (char === '.') {
-        charClass = 'text-blue-500 font-bold';
+        charClass = 'text-blue-700 font-bold dark:text-blue-400';
       } else if (char === '-') {
-        charClass = 'text-orange-500 font-bold';
+        charClass = 'text-orange-700 font-bold dark:text-orange-400';
       } else if (char === ' ') {
-        charClass = 'text-muted-foreground/40';
+        charClass = 'text-muted-foreground';
       } else if (char === '?') {
         // '?' is the marker for a character that cannot be sent as Morse.
         // A real question mark is sent as "..--..", so '?' is never valid here.
@@ -160,18 +173,32 @@ const MorseChar = memo(
 
         if (currentDotDashType === 'dot') {
           // Blue glow for dots
-          return 'scale-125 bg-blue-500 text-white shadow-lg shadow-blue-500/50 rounded px-0.5';
+          return 'scale-125 bg-blue-700 text-white shadow-lg shadow-blue-700/50 rounded px-0.5 dark:bg-blue-400 dark:text-slate-950';
         } else if (currentDotDashType === 'dash') {
           // Orange glow for dashes
-          return 'scale-125 bg-orange-500 text-white shadow-lg shadow-orange-500/50 rounded px-0.5';
+          return 'scale-125 bg-orange-700 text-white shadow-lg shadow-orange-700/50 rounded px-0.5 dark:bg-orange-400 dark:text-slate-950';
         }
         // Default highlight
         return 'scale-125 bg-primary text-primary-foreground shadow-lg shadow-primary/30 rounded px-0.5';
       };
 
+      const spokenLabel =
+        char === '.'
+          ? isHighlighted
+            ? 'dot, current'
+            : 'dot'
+          : char === '-'
+            ? isHighlighted
+              ? 'dash, current'
+              : 'dash'
+            : char === '?'
+              ? 'unsupported character'
+              : undefined;
+
       return (
         <span
           ref={ref}
+          aria-label={spokenLabel}
           title={
             char === '?'
               ? 'Unsupported character (not sent as Morse)'

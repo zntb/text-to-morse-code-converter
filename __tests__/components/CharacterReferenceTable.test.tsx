@@ -73,12 +73,18 @@ describe('CharacterReferenceTable', () => {
 
     it('toggles expansion on header click', () => {
       render(<CharacterReferenceTable />);
+      const header = screen.getByRole('button', {
+        name: 'Character Reference',
+      });
+      expect(header).toHaveAttribute('aria-expanded', 'false');
       // Click header to expand
       fireEvent.click(screen.getByText('Character Reference'));
+      expect(header).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByPlaceholderText(/Search characters/)).toBeInTheDocument();
 
       // Click header again to collapse
       fireEvent.click(screen.getByText('Character Reference'));
+      expect(header).toHaveAttribute('aria-expanded', 'false');
       expect(screen.queryByPlaceholderText(/Search characters/)).not.toBeInTheDocument();
     });
   });
@@ -91,6 +97,9 @@ describe('CharacterReferenceTable', () => {
     it('shows the search input', () => {
       expect(
         screen.getByPlaceholderText('Search characters or morse code...'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('textbox', { name: 'Search characters or Morse code' }),
       ).toBeInTheDocument();
     });
 
@@ -185,9 +194,11 @@ describe('CharacterReferenceTable', () => {
         btn => btn.textContent === 'Letters (A-Z)',
       );
       expect(lettersToggle).toBeInTheDocument();
+      expect(lettersToggle).toHaveAttribute('aria-pressed', 'true');
 
       // Click Letters category button to hide it
       if (lettersToggle) fireEvent.click(lettersToggle);
+      expect(lettersToggle).toHaveAttribute('aria-pressed', 'false');
       expect(screen.queryByText('A')).not.toBeInTheDocument();
     });
 

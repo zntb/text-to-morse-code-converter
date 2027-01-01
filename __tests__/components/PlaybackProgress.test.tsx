@@ -92,6 +92,7 @@ describe('PlaybackProgress', () => {
       const slider = screen.getByRole('slider', {
         name: 'Playback progress',
       });
+      expect(slider).toHaveAttribute('aria-valuetext', '10%');
       fireEvent.keyDown(slider, { key: 'End' });
       expect(onSeek).toHaveBeenCalledWith(9);
     });

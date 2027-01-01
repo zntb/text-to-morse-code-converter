@@ -387,7 +387,9 @@ export default function ContestDrills() {
                 <div className='space-y-3 text-center'>
                   <div
                     className={`text-xl font-bold ${
-                      isCorrect ? 'text-green-600' : 'text-red-600'
+                      isCorrect
+                        ? 'text-green-700 dark:text-green-400'
+                        : 'text-red-700 dark:text-red-400'
                     }`}
                   >
                     {isCorrect

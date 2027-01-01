@@ -82,7 +82,7 @@ export default function PlaybackProgress({
       <div className='space-y-2'>
         <div className='flex items-center justify-between text-sm'>
           <span className='flex items-center gap-1 text-muted-foreground'>
-            <Clock className='h-3 w-3' />
+            <Clock className='h-3 w-3' aria-hidden='true' />
             Progress
           </span>
           <span className='text-muted-foreground'>
@@ -94,6 +94,7 @@ export default function PlaybackProgress({
         </div>
         <Slider
           aria-label='Playback progress'
+          aria-valuetext={`${Math.round(shownProgress)}%`}
           value={[shownProgress]}
           onValueChange={handleSeekChange}
           onValueCommit={handleSeekCommit}
@@ -102,7 +103,10 @@ export default function PlaybackProgress({
           disabled={totalLength === 0}
           className='cursor-pointer'
         />
-        <div className='h-1.5 w-full overflow-hidden rounded-full bg-secondary'>
+        <div
+          aria-hidden='true'
+          className='h-1.5 w-full overflow-hidden rounded-full bg-secondary'
+        >
           <div
             className='h-full bg-primary transition-all duration-300'
             style={{ width: `${progress}%` }}
@@ -114,14 +118,14 @@ export default function PlaybackProgress({
       <div className='flex flex-wrap gap-4 text-sm'>
         {/* CPM */}
         <div className='flex items-center gap-1.5 rounded-md bg-secondary/50 px-2 py-1'>
-          <Zap className='h-3.5 w-3.5 text-yellow-500' />
+          <Zap className='h-3.5 w-3.5 text-yellow-500' aria-hidden='true' />
           <span className='font-medium'>{cpm}</span>
           <span className='text-muted-foreground'>CPM</span>
         </div>
 
         {/* WPM */}
         <div className='flex items-center gap-1.5 rounded-md bg-secondary/50 px-2 py-1'>
-          <Timer className='h-3.5 w-3.5 text-green-500' />
+          <Timer className='h-3.5 w-3.5 text-green-500' aria-hidden='true' />
           <span className='font-medium'>{wpm}</span>
           <span className='text-muted-foreground'>WPM</span>
         </div>
@@ -136,7 +140,7 @@ export default function PlaybackProgress({
 
         {/* Time Spent */}
         <div className='flex items-center gap-1.5 rounded-md bg-secondary/50 px-2 py-1'>
-          <Clock className='h-3.5 w-3.5 text-blue-500' />
+          <Clock className='h-3.5 w-3.5 text-blue-500' aria-hidden='true' />
           <span className='font-medium'>
             {formatTime(sessionStats.totalTimeSpent)}
           </span>

@@ -90,7 +90,7 @@ const MorseTextDisplay = memo(function MorseTextDisplay({
               </span>
             ))
           ) : (
-            <span className='text-muted-foreground/50 italic'>
+            <span className='text-muted-foreground italic'>
               Your text will appear here with highlighting...
             </span>
           )}
@@ -101,6 +101,7 @@ const MorseTextDisplay = memo(function MorseTextDisplay({
       <div className='relative'>
         <Textarea
           id='input-text'
+          aria-label='Text to convert to Morse code'
           placeholder='Type your message here to convert to Morse code...'
           value={inputText}
           maxLength={maxLength}

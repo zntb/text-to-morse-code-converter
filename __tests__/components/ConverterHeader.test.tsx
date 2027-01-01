@@ -75,4 +75,26 @@ describe('ConverterHeader', () => {
     render(<ConverterHeader {...defaultProps} />);
     expect(screen.getByRole('button', { name: /Toggle theme/i })).toBeInTheDocument();
   });
+
+  it('gives the Play and Stop icon buttons accessible names', () => {
+    const { rerender } = render(<ConverterHeader {...defaultProps} isPlaying={false} />);
+    expect(
+      screen.getByRole('button', { name: 'Start playback' }),
+    ).toBeInTheDocument();
+
+    rerender(<ConverterHeader {...defaultProps} isPlaying={true} />);
+    expect(
+      screen.getByRole('button', { name: 'Stop playback' }),
+    ).toBeInTheDocument();
+  });
+
+  it('marks the active conversion mode as pressed', () => {
+    render(<ConverterHeader {...defaultProps} conversionMode='practice' />);
+    expect(
+      screen.getByRole('button', { name: 'Practice and learn Morse code' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: 'Encode text to Morse code' }),
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
 });

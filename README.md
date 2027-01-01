@@ -313,7 +313,7 @@ TypeScript is configured with strict mode. The project uses:
   - Debounced input handling
   - Optimized canvas rendering
   - AbortController for playback cancellation
-- **Accessibility**: ARIA labels and keyboard navigation
+- **Accessibility**: ARIA labels for sliders, selects, icon buttons, and headers; spoken slider and dot/dash labels; `aria-pressed` and `aria-expanded` states; keyboard focus rings; mobile settings sheet as a modal dialog with focus trap, Escape close, and focus return; WCAG AA contrast for muted text, flash rings, and result colors
 - **Error Handling**: Graceful degradation and error boundaries
 
 ## 🤝 Contributing

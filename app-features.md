@@ -54,12 +54,14 @@
 - Allow users to restore previous inputs
 - Quick access dropdown for recent messages
 
-### 10. **Improved Accessibility**
+### 10. **Improved Accessibility** ✅
 
-- Add ARIA labels to all interactive elements
-- Add keyboard navigation for the control panel
-- Screen reader announcements for playback status
-- Focus indicators for keyboard users
+- ARIA labels on sliders, selects, icon buttons, and expandable headers
+- Spoken slider values and pressed or expanded states for toggles
+- Screen reader announcements for status and playback messages
+- Visible focus indicators for keyboard users
+- Mobile settings sheet: modal dialog, focus trap, Escape to close, and focus return
+- Spoken dot/dash labels and strong contrast for muted text, dot/dash colors, flash rings, and result colors
 
 ### 11. **PWA / Offline Support**✅
 
@@ -289,6 +291,15 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Microphone decoding, the microphone test, and audio file decoding use a temporary context that closes on stop, error, and unmount
 - `closeAudioContext` ignores already closed contexts and close errors
 - Tests in `__tests__/lib/audio-context.test.ts`
+
+### Accessibility and Clarity
+- Sliders have screen-reader names and spoken values; the microphone select and text boxes have accessible labels
+- Icon buttons have clear names; mode, waveform, repeat, category, group, and keyer buttons expose `aria-pressed`; card headers expose `aria-expanded`
+- Dots and dashes keep their glyph shape and have spoken labels; the LED has a text label and spoken dot/dash/idle state
+- Muted text, dot/dash colors, flash rings, and result colors use stronger light and dark values; low-opacity muted text is removed
+- Mobile bottom sheet uses `role="dialog"`, `aria-modal`, labels, closed `inert`/`aria-hidden`, focus trap, Escape close, and focus return
+- Global `:focus-visible` outline for keyboard focus
+- Tests in `__tests__/components/Sheet.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/MorseOutputDisplay.test.tsx`, `__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/CharacterReferenceTable.test.tsx`, `__tests__/components/QCodeTable.test.tsx`, `__tests__/components/ConverterHeader.test.tsx`, and `e2e/accessibility.spec.ts`
 
 ### Safety and Error Handling
 - Screen flash limited to 3 per second; off at normal speeds; respects `prefers-reduced-motion`; can be disabled in settings

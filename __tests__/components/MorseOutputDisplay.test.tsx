@@ -61,24 +61,41 @@ describe('MorseOutputDisplay', () => {
     // Just verify no crash - Radix dropdown may not render portal content in jsdom
   });
 
-  it('applies text-blue-500 class to dot characters', () => {
+  it('applies high-contrast classes and a spoken label to dot characters', () => {
     const { container } = render(
       <MorseOutputDisplay {...defaultProps} morseCode="." />,
     );
-    const dotSpan = container.querySelector('.text-blue-500');
+    const dotSpan = container.querySelector('.text-blue-700');
     expect(dotSpan).toBeInTheDocument();
     // The display shows the original dot character, not the audio format
     expect(dotSpan?.textContent).toBe('.');
+    expect(dotSpan).toHaveAttribute('aria-label', 'dot');
   });
 
-  it('applies text-orange-500 class to dash characters', () => {
+  it('applies high-contrast classes and a spoken label to dash characters', () => {
     const { container } = render(
       <MorseOutputDisplay {...defaultProps} morseCode="-" />,
     );
-    const dashSpan = container.querySelector('.text-orange-500');
+    const dashSpan = container.querySelector('.text-orange-700');
     expect(dashSpan).toBeInTheDocument();
     // The display shows the original dash character, not the audio format
     expect(dashSpan?.textContent).toBe('-');
+    expect(dashSpan).toHaveAttribute('aria-label', 'dash');
+  });
+
+  it('gives the copy icon button an accessible name', () => {
+    render(<MorseOutputDisplay {...defaultProps} morseCode=".-" />);
+    expect(
+      screen.getByRole('button', { name: 'Copy Morse code' }),
+    ).toBeInTheDocument();
+  });
+
+  it('marks the highlighted dot as current for screen readers', () => {
+    const { container } = render(
+      <MorseOutputDisplay {...defaultProps} morseCode=".-" highlightIndex={0} />,
+    );
+    const highlighted = container.querySelector('.scale-125');
+    expect(highlighted).toHaveAttribute('aria-label', 'dot, current');
   });
 
   it('renders highlighted character with scale class', () => {

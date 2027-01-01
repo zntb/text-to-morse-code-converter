@@ -257,7 +257,10 @@ export default function QsoSimulator({ profile = null }: QsoSimulatorProps) {
 
         {stage === 'done' && (
           <div className='space-y-3 text-center'>
-            <CheckCircle2 className='mx-auto h-8 w-8 text-green-600' />
+            <CheckCircle2
+              className='mx-auto h-8 w-8 text-green-700 dark:text-green-400'
+              aria-hidden='true'
+            />
             <p className='font-medium'>QSO complete!</p>
             <p className='text-sm text-muted-foreground'>
               You answered {station?.callsign}&apos;s CQ, exchanged reports and
@@ -365,6 +368,7 @@ export default function QsoSimulator({ profile = null }: QsoSimulatorProps) {
                 <Button
                   variant='outline'
                   size='sm'
+                  aria-expanded={showHint}
                   onClick={() => setShowHint(value => !value)}
                   className='gap-1'
                 >
@@ -393,7 +397,10 @@ export default function QsoSimulator({ profile = null }: QsoSimulatorProps) {
             </div>
 
             {feedback && (
-              <p role='status' className='text-sm text-green-600'>
+              <p
+              role='status'
+              className='text-sm text-green-700 dark:text-green-400'
+            >
                 {feedback}
               </p>
             )}

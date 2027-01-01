@@ -406,6 +406,7 @@ export default function PracticeQuiz() {
             <Button
               variant={practiceMode === 'visual' ? 'default' : 'outline'}
               size='sm'
+              aria-pressed={practiceMode === 'visual'}
               onClick={() => setPracticeMode('visual')}
               className='text-xs'
             >
@@ -414,6 +415,7 @@ export default function PracticeQuiz() {
             <Button
               variant={practiceMode === 'listening' ? 'default' : 'outline'}
               size='sm'
+              aria-pressed={practiceMode === 'listening'}
               onClick={() => setPracticeMode('listening')}
               className='text-xs'
             >
@@ -436,6 +438,7 @@ export default function PracticeQuiz() {
             <Button
               variant={quizKind === 'character' ? 'default' : 'outline'}
               size='sm'
+              aria-pressed={quizKind === 'character'}
               onClick={() => {
                 if (quizKind === 'character') return;
                 setQuizKind('character');
@@ -452,6 +455,7 @@ export default function PracticeQuiz() {
             <Button
               variant={quizKind === 'word' ? 'default' : 'outline'}
               size='sm'
+              aria-pressed={quizKind === 'word'}
               onClick={() => {
                 if (quizKind === 'word') return;
                 setQuizKind('word');
@@ -478,6 +482,7 @@ export default function PracticeQuiz() {
                   key={level}
                   variant={difficulty === level ? 'default' : 'outline'}
                   size='sm'
+                  aria-pressed={difficulty === level}
                   onClick={() => {
                     setDifficulty(level);
                     // Reset stats when difficulty changes
@@ -551,13 +556,13 @@ export default function PracticeQuiz() {
             <div className='text-xs text-muted-foreground'>Total</div>
           </div>
           <div className='text-center p-3 bg-muted rounded-lg'>
-            <div className='text-2xl font-bold text-green-600'>
+            <div className='text-2xl font-bold text-green-700 dark:text-green-400'>
               {stats.correct}
             </div>
             <div className='text-xs text-muted-foreground'>Correct</div>
           </div>
           <div className='text-center p-3 bg-muted rounded-lg'>
-            <div className='text-2xl font-bold text-red-600'>
+            <div className='text-2xl font-bold text-red-700 dark:text-red-400'>
               {stats.incorrect}
             </div>
             <div className='text-xs text-muted-foreground'>Incorrect</div>
@@ -681,7 +686,9 @@ export default function PracticeQuiz() {
                 <div className='text-center space-y-4'>
                   <div
                     className={`text-xl font-bold ${
-                      isCorrect ? 'text-green-600' : 'text-red-600'
+                      isCorrect
+                        ? 'text-green-700 dark:text-green-400'
+                        : 'text-red-700 dark:text-red-400'
                     }`}
                   >
                     {isCorrect

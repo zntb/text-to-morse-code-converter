@@ -88,13 +88,15 @@ export default function HistoryDropdown({
                   <Button
                     variant='ghost'
                     size='sm'
+                    aria-label={`Remove ${truncateText(item.input)} from history`}
+                    title='Remove from history'
                     className='h-6 w-6 shrink-0 p-0 text-muted-foreground hover:text-destructive'
                     onClick={e => {
                       e.stopPropagation();
                       onRemoveItem(item.id);
                     }}
                   >
-                    <Trash2 className='h-3 w-3' />
+                    <Trash2 className='h-3 w-3' aria-hidden='true' />
                   </Button>
                 </div>
               </DropdownMenuItem>

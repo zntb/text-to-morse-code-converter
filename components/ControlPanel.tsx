@@ -182,11 +182,17 @@ export default function ControlPanel({
   // LED indicator color based on current dot/dash type
   const getLedColor = () => {
     if (currentDotDashType === 'dot')
-      return 'bg-blue-500 shadow-lg shadow-blue-500/70';
+      return 'bg-blue-700 shadow-lg shadow-blue-700/70 dark:bg-blue-400';
     if (currentDotDashType === 'dash')
-      return 'bg-orange-500 shadow-lg shadow-orange-500/70';
-    return 'bg-gray-400';
+      return 'bg-orange-700 shadow-lg shadow-orange-700/70 dark:bg-orange-400';
+    return 'bg-muted-foreground';
   };
+  const ledLabel =
+    currentDotDashType === 'dot'
+      ? 'LED indicator: dot'
+      : currentDotDashType === 'dash'
+        ? 'LED indicator: dash'
+        : 'LED indicator: idle';
 
   // Button sizes based on mode
   const buttonSize = isBottomSheet ? 'lg' : 'default';
@@ -283,6 +289,7 @@ export default function ControlPanel({
                 key={type}
                 variant={waveform === type ? 'default' : 'outline'}
                 size={isBottomSheet ? 'lg' : 'sm'}
+                aria-pressed={waveform === type}
                 onClick={() => setWaveform(type)}
                 className={`flex-1 capitalize text-xs sm:text-xs ${
                   isBottomSheet ? 'h-10' : 'h-8'
@@ -302,6 +309,8 @@ export default function ControlPanel({
           {/* LED Indicator */}
           <div className='flex flex-col items-center gap-1'>
             <div
+              role='img'
+              aria-label={ledLabel}
               className={`h-5 w-5 rounded-full transition-all duration-75 ${getLedColor()} ${
                 currentDotDashType ? 'scale-110' : ''
               }`}
@@ -447,7 +456,8 @@ export default function ControlPanel({
           <Button
             variant={repeat ? 'default' : 'outline'}
             size={secondaryButtonSize}
-            className={`w-full gap-1 ${repeat ? '' : 'opacity-70'}`}
+            aria-pressed={repeat}
+            className='w-full gap-1'
             onClick={() => setRepeat(!repeat)}
           >
             <Repeat className={iconSize} />

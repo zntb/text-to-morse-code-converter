@@ -112,6 +112,34 @@ describe('MorseToTextConverter', () => {
       ).toBeInTheDocument();
     });
 
+    it('labels the microphone select and the Morse input for screen readers', () => {
+      renderComponent();
+      expect(
+        screen.getByRole('combobox', { name: 'Select Microphone' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('textbox', { name: 'Morse code input' }),
+      ).toBeInTheDocument();
+    });
+
+    it('marks the active audio input mode as pressed', () => {
+      renderComponent({ audioInputMode: 'file' });
+      expect(
+        screen.getByRole('button', { name: 'Load audio file for decoding' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(
+        screen.getByRole('button', { name: 'Real-time microphone input' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('gives the receive speed slider a spoken value', () => {
+      renderComponent({ receiveWpm: 20, onReceiveWpmChange: jest.fn() });
+      expect(screen.getByLabelText('Receive speed')).toHaveAttribute(
+        'aria-valuetext',
+        '20 WPM',
+      );
+    });
+
     it('asks for permission only when Refresh is clicked', () => {
       const enumerateAudioDevices = jest.fn().mockResolvedValue(undefined);
       renderComponent({ enumerateAudioDevices });

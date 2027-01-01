@@ -488,6 +488,7 @@ export default function KeyerPractice() {
             <Button
               variant={inputMode === 'paddles' ? 'default' : 'outline'}
               size='sm'
+              aria-pressed={inputMode === 'paddles'}
               onClick={() => changeInputMode('paddles')}
             >
               Paddles (Z / X)
@@ -495,6 +496,7 @@ export default function KeyerPractice() {
             <Button
               variant={inputMode === 'straight' ? 'default' : 'outline'}
               size='sm'
+              aria-pressed={inputMode === 'straight'}
               onClick={() => changeInputMode('straight')}
             >
               Straight key (Space)
@@ -515,6 +517,7 @@ export default function KeyerPractice() {
               max={KEYER_WPM_MAX}
               step={1}
               value={wpm}
+              aria-valuetext={`${wpm} WPM`}
               onChange={event => setWpm(Number(event.target.value))}
               className='w-full accent-primary'
             />
@@ -531,6 +534,7 @@ export default function KeyerPractice() {
                   <Button
                     variant={iambicMode === 'A' ? 'default' : 'outline'}
                     size='sm'
+                    aria-pressed={iambicMode === 'A'}
                     onClick={() => setIambicMode('A')}
                   >
                     Mode A
@@ -538,6 +542,7 @@ export default function KeyerPractice() {
                   <Button
                     variant={iambicMode === 'B' ? 'default' : 'outline'}
                     size='sm'
+                    aria-pressed={iambicMode === 'B'}
                     onClick={() => setIambicMode('B')}
                   >
                     Mode B

@@ -231,6 +231,7 @@ export default function MorseToTextConverter({
                       min={DECODER_CONFIG.MIN_WPM}
                       max={DECODER_CONFIG.MAX_WPM}
                       step={1}
+                      aria-valuetext={`${receiveWpm} WPM`}
                       value={receiveWpm}
                       onChange={e =>
                         onReceiveWpmChange(Number(e.target.value))
@@ -246,11 +247,15 @@ export default function MorseToTextConverter({
 
                 {/* Device Selection */}
                 <div className='w-full max-w-xs'>
-                  <label className='text-sm font-medium mb-2 block'>
+                  <label
+                    htmlFor='microphone-select'
+                    className='text-sm font-medium mb-2 block'
+                  >
                     Select Microphone
                   </label>
                   <div className='flex gap-2'>
                     <select
+                      id='microphone-select'
                       value={selectedDeviceId}
                       onChange={e => {
                         console.log(
@@ -382,8 +387,8 @@ export default function MorseToTextConverter({
                         <span
                           className={`font-medium ${
                             audioLevel > 2
-                              ? 'text-green-500'
-                              : 'text-yellow-500'
+                              ? 'text-green-700 dark:text-green-400'
+                              : 'text-yellow-700 dark:text-yellow-400'
                           }`}
                         >
                           {audioLevel > 2
@@ -442,6 +447,7 @@ export default function MorseToTextConverter({
                         min={AUDIO_SLIDER_CONFIG.frequency.min}
                         max={AUDIO_SLIDER_CONFIG.frequency.max}
                         step={AUDIO_SLIDER_CONFIG.frequency.step}
+                        aria-valuetext={`${decodeFrequency} Hz`}
                         value={decodeFrequency}
                         onChange={e =>
                           onDecodeFrequencyChange(Number(e.target.value))
@@ -470,6 +476,7 @@ export default function MorseToTextConverter({
                         min={DECODER_CONFIG.MIN_WPM}
                         max={DECODER_CONFIG.MAX_WPM}
                         step={1}
+                        aria-valuetext={`${receiveWpm} WPM`}
                         value={receiveWpm}
                         onChange={e =>
                           onReceiveWpmChange(Number(e.target.value))
@@ -554,6 +561,7 @@ export default function MorseToTextConverter({
           <CardContent className='space-y-4'>
             <div className='relative'>
               <textarea
+                aria-label='Morse code input'
                 value={morseInput}
                 onChange={e =>
                   setMorseInput(

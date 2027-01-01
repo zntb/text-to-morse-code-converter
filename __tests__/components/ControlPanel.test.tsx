@@ -79,6 +79,19 @@ describe('ControlPanel', () => {
       expect(screen.getByText('0%')).toBeInTheDocument();
       expect(screen.getByText('100%')).toBeInTheDocument();
     });
+
+    it('labels sliders and exposes their values for screen readers', () => {
+      render(<ControlPanel {...defaultProps} />);
+      expect(
+        screen.getByRole('slider', { name: 'Speed' }),
+      ).toHaveAttribute('aria-valuetext', '15 WPM');
+      expect(
+        screen.getByRole('slider', { name: 'Frequency' }),
+      ).toHaveAttribute('aria-valuetext', '700 Hz');
+      expect(
+        screen.getByRole('slider', { name: 'Volume' }),
+      ).toHaveAttribute('aria-valuetext', '50%');
+    });
   });
 
   describe('Quick speed buttons', () => {
@@ -140,6 +153,16 @@ describe('ControlPanel', () => {
       fireEvent.click(screen.getByText('square'));
       expect(setWaveform).toHaveBeenCalledWith('square');
     });
+
+    it('marks the current waveform button as pressed', () => {
+      render(<ControlPanel {...defaultProps} waveform='square' />);
+      expect(
+        screen.getByRole('button', { name: 'square' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(
+        screen.getByRole('button', { name: 'sine' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    });
   });
 
   describe('Play/Stop button', () => {
@@ -174,6 +197,9 @@ describe('ControlPanel', () => {
     it('shows LED indicator', () => {
       render(<ControlPanel {...defaultProps} />);
       expect(screen.getByText('LED')).toBeInTheDocument();
+      expect(
+        screen.getByRole('img', { name: 'LED indicator: idle' }),
+      ).toBeInTheDocument();
     });
 
     it('shows DOT indicator when currentDotDashType is dot', () => {
@@ -181,6 +207,9 @@ describe('ControlPanel', () => {
         <ControlPanel {...defaultProps} currentDotDashType="dot" />,
       );
       expect(screen.getByText('DOT')).toBeInTheDocument();
+      expect(
+        screen.getByRole('img', { name: 'LED indicator: dot' }),
+      ).toBeInTheDocument();
     });
 
     it('shows DASH indicator when currentDotDashType is dash', () => {
@@ -188,6 +217,9 @@ describe('ControlPanel', () => {
         <ControlPanel {...defaultProps} currentDotDashType="dash" />,
       );
       expect(screen.getByText('DASH')).toBeInTheDocument();
+      expect(
+        screen.getByRole('img', { name: 'LED indicator: dash' }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -257,6 +289,14 @@ describe('ControlPanel', () => {
       );
       fireEvent.click(screen.getByText('Repeat'));
       expect(setRepeat).toHaveBeenCalledWith(true);
+    });
+
+    it('marks the Repeat button as pressed when repeat is on', () => {
+      render(<ControlPanel {...defaultProps} repeat={true} />);
+      expect(screen.getByRole('button', { name: /Repeat/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
     });
   });
 

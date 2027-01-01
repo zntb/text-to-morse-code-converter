@@ -44,9 +44,32 @@ describe('QCodeTable', () => {
     expect(screen.queryByText('QRL')).not.toBeInTheDocument();
   });
 
+  it('uses a header button with expanded state', () => {
+    render(<QCodeTable />);
+    const header = screen.getByRole('button', {
+      name: 'Q-Codes & CW Abbreviations',
+    });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('QTH')).toBeInTheDocument();
+  });
+
+  it('labels the search input for screen readers', () => {
+    render(<QCodeTable startExpanded={true} />);
+    expect(
+      screen.getByRole('textbox', {
+        name: 'Search Q-codes, abbreviations, or Morse code',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('filters entries by group toggle', () => {
     render(<QCodeTable startExpanded={true} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Q-codes' }));
+    const group = screen.getByRole('button', { name: 'Q-codes' });
+    expect(group).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(group);
+    expect(group).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByText('QTH')).not.toBeInTheDocument();
     expect(screen.getByText('73')).toBeInTheDocument();
   });

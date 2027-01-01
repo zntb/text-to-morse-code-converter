@@ -68,6 +68,8 @@ export default function AudioSlider({
       {variant === 'radix' ? (
         <Slider
           id={id}
+          aria-label={label}
+          aria-valuetext={valueDisplay}
           min={min}
           max={max}
           step={step}
@@ -79,6 +81,8 @@ export default function AudioSlider({
         <input
           id={id}
           type='range'
+          aria-label={label}
+          aria-valuetext={valueDisplay}
           min={min}
           max={max}
           step={step}

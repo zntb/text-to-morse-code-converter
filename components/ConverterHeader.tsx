@@ -54,11 +54,12 @@ export default function ConverterHeader({
             onClick={isPlaying ? stopPlayback : playMorseCode}
             className='h-9 w-9'
             title={isPlaying ? 'Stop' : 'Play'}
+            aria-label={isPlaying ? 'Stop playback' : 'Start playback'}
           >
             {isPlaying ? (
-              <Square className='h-4 w-4' />
+              <Square className='h-4 w-4' aria-hidden='true' />
             ) : (
-              <Play className='h-4 w-4' />
+              <Play className='h-4 w-4' aria-hidden='true' />
             )}
           </Button>
           <ConversionModeToggle

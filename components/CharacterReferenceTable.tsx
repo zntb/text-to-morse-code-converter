@@ -12,7 +12,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
   CardDescription,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -184,19 +183,31 @@ export default function CharacterReferenceTable({
 
   return (
     <Card className='w-full'>
-      <CardHeader
-        className='cursor-pointer flex flex-row items-center justify-between pb-2'
-        onClick={() => setIsExpanded(!isExpanded)}
-      >
-        <div className='flex items-center gap-2'>
-          <BookOpen className='h-5 w-5' />
-          <CardTitle className='text-lg'>Character Reference</CardTitle>
-        </div>
-        {isExpanded ? (
-          <ChevronUp className='h-5 w-5 text-muted-foreground' />
-        ) : (
-          <ChevronDown className='h-5 w-5 text-muted-foreground' />
-        )}
+      <CardHeader className='pb-2'>
+        <button
+          type='button'
+          onClick={() => setIsExpanded(!isExpanded)}
+          aria-expanded={isExpanded}
+          className='flex w-full items-center justify-between rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+        >
+          <span className='flex items-center gap-2'>
+            <BookOpen className='h-5 w-5' aria-hidden='true' />
+            <span className='text-lg leading-none font-semibold'>
+              Character Reference
+            </span>
+          </span>
+          {isExpanded ? (
+            <ChevronUp
+              className='h-5 w-5 text-muted-foreground'
+              aria-hidden='true'
+            />
+          ) : (
+            <ChevronDown
+              className='h-5 w-5 text-muted-foreground'
+              aria-hidden='true'
+            />
+          )}
+        </button>
       </CardHeader>
 
       {isExpanded && (
@@ -209,9 +220,13 @@ export default function CharacterReferenceTable({
           <CardContent>
             {/* Search Input */}
             <div className='relative mb-4'>
-              <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+              <Search
+                className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground'
+                aria-hidden='true'
+              />
               <Input
                 type='text'
+                aria-label='Search characters or Morse code'
                 placeholder='Search characters or morse code...'
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
@@ -230,6 +245,7 @@ export default function CharacterReferenceTable({
                       : 'outline'
                   }
                   size='sm'
+                  aria-pressed={activeCategories.includes(group.label)}
                   onClick={() => toggleCategory(group.label)}
                   className='h-11 text-xs sm:h-9'
                 >
@@ -306,6 +322,7 @@ export default function CharacterReferenceTable({
                                 className={`h-4 w-4 ${
                                   isPlaying ? 'animate-pulse' : ''
                                 }`}
+                                aria-hidden='true'
                               />
                               {isPlaying ? 'Stop' : 'Play'}
                             </Button>

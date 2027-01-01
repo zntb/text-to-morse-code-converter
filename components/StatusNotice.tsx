@@ -26,11 +26,17 @@ export default function StatusNotice({
 
   const icon =
     notice.type === 'error' ? (
-      <AlertTriangle className='h-4 w-4 shrink-0 text-destructive' />
+      <AlertTriangle
+        className='h-4 w-4 shrink-0 text-destructive'
+        aria-hidden='true'
+      />
     ) : notice.type === 'success' ? (
-      <CheckCircle2 className='h-4 w-4 shrink-0 text-green-600' />
+      <CheckCircle2
+        className='h-4 w-4 shrink-0 text-green-700 dark:text-green-400'
+        aria-hidden='true'
+      />
     ) : (
-      <Info className='h-4 w-4 shrink-0 text-primary' />
+      <Info className='h-4 w-4 shrink-0 text-primary' aria-hidden='true' />
     );
 
   return (
@@ -61,7 +67,7 @@ export default function StatusNotice({
         aria-label='Dismiss message'
         className='rounded-md p-1 text-muted-foreground hover:text-foreground'
       >
-        <X className='h-4 w-4' />
+        <X className='h-4 w-4' aria-hidden='true' />
       </button>
     </div>
   );

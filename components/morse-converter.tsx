@@ -2167,8 +2167,8 @@ export default function Converter() {
                     flashingEnabled &&
                     !prefersReducedMotion
                       ? currentDotDashType === 'dot'
-                        ? 'ring-4 ring-blue-500/50 shadow-lg shadow-blue-500/30'
-                        : 'ring-4 ring-orange-500/50 shadow-lg shadow-orange-500/30'
+                        ? 'ring-4 ring-blue-700 shadow-lg shadow-blue-700/30 dark:ring-blue-400'
+                        : 'ring-4 ring-orange-700 shadow-lg shadow-orange-700/30 dark:ring-orange-400'
                       : ''
                   }`}
                 >
@@ -2249,14 +2249,18 @@ export default function Converter() {
           {conversionMode === 'text-to-morse' && (
             <div className='animate-fade-in-up stagger-4'>
               <button
+                type='button'
                 onClick={() => setShowControls(!showControls)}
+                aria-expanded={showControls}
+                aria-controls='desktop-control-panel'
                 className='flex w-full items-center justify-between rounded-lg border bg-card px-4 py-3 text-sm font-medium transition-colors hover:bg-accent md:hidden'
               >
                 <div className='flex items-center gap-2'>
-                  <Smartphone className='h-4 w-4' />
+                  <Smartphone className='h-4 w-4' aria-hidden='true' />
                   <span>Settings</span>
                 </div>
                 <span
+                  aria-hidden='true'
                   className={`transition-transform duration-200 ${
                     showControls ? 'rotate-180' : ''
                   }`}
@@ -2266,14 +2270,18 @@ export default function Converter() {
               </button>
               {/* Desktop toggle - always visible on desktop */}
               <button
+                type='button'
                 onClick={() => setShowControls(!showControls)}
+                aria-expanded={showControls}
+                aria-controls='desktop-control-panel'
                 className='hidden w-full items-center justify-between rounded-lg border bg-card px-4 py-3 text-sm font-medium transition-colors hover:bg-accent md:flex'
               >
                 <div className='flex items-center gap-2'>
-                  <Settings2 className='h-4 w-4' />
+                  <Settings2 className='h-4 w-4' aria-hidden='true' />
                   <span>Playback Settings</span>
                 </div>
                 <span
+                  aria-hidden='true'
                   className={`transition-transform duration-200 ${
                     showControls ? 'rotate-180' : ''
                   }`}
@@ -2283,14 +2291,18 @@ export default function Converter() {
               </button>
               {/* Mobile settings button - opens bottom sheet */}
               <button
+                type='button'
                 onClick={() => setShowSettingsSheet(true)}
+                aria-haspopup='dialog'
                 className='flex w-full items-center justify-between rounded-lg border bg-card px-4 py-3 text-sm font-medium transition-colors hover:bg-accent md:hidden'
               >
                 <div className='flex items-center gap-2'>
-                  <Settings2 className='h-4 w-4' />
+                  <Settings2 className='h-4 w-4' aria-hidden='true' />
                   <span>Playback Settings</span>
                 </div>
-                <span className='text-muted-foreground'>▼</span>
+                <span aria-hidden='true' className='text-muted-foreground'>
+                  ▼
+                </span>
               </button>
             </div>
           )}
@@ -2299,7 +2311,10 @@ export default function Converter() {
           {(conversionMode === 'text-to-morse' ||
             conversionMode === 'morse-to-text') &&
             showControls && (
-              <div className='animate-fade-in-up stagger-5 hidden md:block'>
+              <div
+                id='desktop-control-panel'
+                className='animate-fade-in-up stagger-5 hidden md:block'
+              >
                 <Card className='overflow-hidden'>
                   <CardContent className='pt-6'>
                     <ControlPanel

@@ -13,7 +13,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -133,19 +132,31 @@ export default function QCodeTable({
 
   return (
     <Card className='w-full'>
-      <CardHeader
-        className='flex cursor-pointer flex-row items-center justify-between pb-2'
-        onClick={() => setIsExpanded(!isExpanded)}
-      >
-        <div className='flex items-center gap-2'>
-          <BookOpen className='h-5 w-5' />
-          <CardTitle className='text-lg'>Q-Codes &amp; CW Abbreviations</CardTitle>
-        </div>
-        {isExpanded ? (
-          <ChevronUp className='h-5 w-5 text-muted-foreground' />
-        ) : (
-          <ChevronDown className='h-5 w-5 text-muted-foreground' />
-        )}
+      <CardHeader className='pb-2'>
+        <button
+          type='button'
+          onClick={() => setIsExpanded(!isExpanded)}
+          aria-expanded={isExpanded}
+          className='flex w-full items-center justify-between rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+        >
+          <span className='flex items-center gap-2'>
+            <BookOpen className='h-5 w-5' aria-hidden='true' />
+            <span className='text-lg leading-none font-semibold'>
+              Q-Codes &amp; CW Abbreviations
+            </span>
+          </span>
+          {isExpanded ? (
+            <ChevronUp
+              className='h-5 w-5 text-muted-foreground'
+              aria-hidden='true'
+            />
+          ) : (
+            <ChevronDown
+              className='h-5 w-5 text-muted-foreground'
+              aria-hidden='true'
+            />
+          )}
+        </button>
       </CardHeader>
 
       {isExpanded && (
@@ -156,9 +167,13 @@ export default function QCodeTable({
           </CardDescription>
           <CardContent>
             <div className='relative mb-4'>
-              <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+              <Search
+                className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground'
+                aria-hidden='true'
+              />
               <Input
                 type='text'
+                aria-label='Search Q-codes, abbreviations, or Morse code'
                 placeholder='Search Q-codes, abbreviations, or Morse...'
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
@@ -172,6 +187,7 @@ export default function QCodeTable({
                   key={group}
                   variant={activeGroups.includes(group) ? 'default' : 'outline'}
                   size='sm'
+                  aria-pressed={activeGroups.includes(group)}
                   onClick={() => toggleGroup(group)}
                   className='text-xs'
                 >
@@ -190,7 +206,10 @@ export default function QCodeTable({
                       variant='outline'
                       size='sm'
                       onClick={() => playEntry(entry.term, entry.morse)}
-                      aria-label={`Play ${entry.term}`}
+                      aria-label={
+                        isPlaying ? `Stop ${entry.term}` : `Play ${entry.term}`
+                      }
+                      aria-pressed={isPlaying}
                       className={`h-auto w-full items-start justify-between gap-3 py-2 px-3 text-left whitespace-normal ${
                         isPlaying
                           ? 'border-primary bg-primary/20 ring-2 ring-primary'
@@ -210,8 +229,9 @@ export default function QCodeTable({
                         className={`mt-1 h-4 w-4 shrink-0 ${
                           isPlaying
                             ? 'text-primary animate-pulse'
-                            : 'text-muted-foreground/50'
+                            : 'text-muted-foreground'
                         }`}
+                        aria-hidden='true'
                       />
                     </Button>
                   );
