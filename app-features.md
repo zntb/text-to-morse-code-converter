@@ -319,3 +319,6 @@ Would you like me to implement any of these improvements? I recommend starting w
 - Decoder timing, noise floor, and signal quality tests in `__tests__/lib/morse-decoder.test.ts`
 - Clear button and decoder control tests in the component test files
 - Updated tests for gain cap, flash safety, footer, and microphone permission/error display
+- Microphone error message tests in `__tests__/lib/utils.test.ts`
+- End-to-end error handling tests for denied microphone permission, oversized uploads, unsupported audio type, and invalid audio file in `e2e/error-handling.spec.ts`
+- End-to-end Escape and Undo flow tests in `e2e/escape-undo.spec.ts`

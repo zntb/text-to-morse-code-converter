@@ -1,4 +1,9 @@
-import { debounce, cn, normalizeNumberArray } from '@/lib/utils';
+import {
+  debounce,
+  cn,
+  normalizeNumberArray,
+  getMicrophoneErrorMessage,
+} from '@/lib/utils';
 
 describe('cn', () => {
   it('joins class names', () => {
@@ -75,6 +80,41 @@ describe('debounce', () => {
     jest.advanceTimersByTime(300);
 
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('getMicrophoneErrorMessage', () => {
+  const makeError = (name: string, message = 'raw error') => {
+    const error = new Error(message);
+    error.name = name;
+    return error;
+  };
+
+  it('maps common microphone errors to clear messages', () => {
+    expect(getMicrophoneErrorMessage(makeError('NotAllowedError'))).toBe(
+      'Microphone access denied. Please allow microphone access in your browser settings.',
+    );
+    expect(getMicrophoneErrorMessage(makeError('NotFoundError'))).toBe(
+      'No microphone found. Please connect a microphone and try again.',
+    );
+    expect(getMicrophoneErrorMessage(makeError('NotReadableError'))).toBe(
+      'Microphone is already in use by another application.',
+    );
+    expect(getMicrophoneErrorMessage(makeError('OverconstrainedError'))).toBe(
+      'No microphone matches the specified constraints.',
+    );
+    expect(getMicrophoneErrorMessage(makeError('TypeError'))).toBe(
+      'Microphone access is not available in this context.',
+    );
+  });
+
+  it('returns the error message for other errors and a fallback for non-errors', () => {
+    expect(getMicrophoneErrorMessage(makeError('SecurityError', 'Blocked by browser'))).toBe(
+      'Blocked by browser',
+    );
+    expect(getMicrophoneErrorMessage('not an error')).toBe(
+      'Failed to access microphone.',
+    );
   });
 });
 

@@ -314,7 +314,7 @@ TypeScript is configured with strict mode. The project uses:
   - Optimized canvas rendering
   - AbortController for playback cancellation
 - **Accessibility**: ARIA labels for sliders, selects, icon buttons, and headers; spoken slider and dot/dash labels; `aria-pressed` and `aria-expanded` states; keyboard focus rings; mobile settings sheet as a modal dialog with focus trap, Escape close, and focus return; WCAG AA contrast for muted text, flash rings, and result colors
-- **Error Handling**: Graceful degradation and error boundaries
+- **Error Handling**: Clear messages for denied microphone access, oversized or invalid uploads, and audio decode errors; Escape stops playback without clearing input; Reset can be undone; graceful degradation and error boundaries
 
 ## 🤝 Contributing
 

@@ -291,7 +291,7 @@ Playback components now share one `AudioContext` instead of opening one per comp
 - **Visible keyboard focus:** a global `:focus-visible` outline covers controls that do not set their own focus ring.
 - Tests are in `__tests__/components/Sheet.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/MorseOutputDisplay.test.tsx`, `__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/CharacterReferenceTable.test.tsx`, `__tests__/components/QCodeTable.test.tsx`, `__tests__/components/ConverterHeader.test.tsx`, `__tests__/components/PlaybackProgress.test.tsx`, and `e2e/accessibility.spec.ts`.
 
-### 5.12 Tests for the new logic — Partial
+### 5.12 Tests for the new logic — Done
 Added tests for:
 
 - Gain cap and flash-rate safety (`__tests__/lib/constants.test.ts`).
@@ -318,8 +318,10 @@ Added tests for:
 - Safe local storage: schema version checks, corrupted JSON fallback, validators, history and preset limits, quota errors, the Clear saved data button, and start with corrupted data (`__tests__/lib/safe-storage.test.ts`, `__tests__/lib/useLocalStorage.test.ts`, `__tests__/lib/useConversionHistory.test.ts`, `__tests__/lib/presets.test.ts`, `__tests__/components/PresetButtons.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/PracticeQuiz.test.tsx`, `e2e/safe-storage.spec.ts`).
 - Shared AudioContext reuse and cleanup, temporary context close, and hook unmount release (`__tests__/lib/audio-context.test.ts`).
 - Accessibility and clarity: slider names and spoken values, labeled icon buttons, pressed and expanded states, spoken dot/dash labels, mobile sheet dialog behavior, focus trap, Escape close, and focus return (`__tests__/components/Sheet.test.tsx`, `__tests__/components/ControlPanel.test.tsx`, `__tests__/components/MorseOutputDisplay.test.tsx`, `__tests__/components/MorseToTextConverter.test.tsx`, `__tests__/components/ConverterHeader.test.tsx`, `__tests__/components/CharacterReferenceTable.test.tsx`, `__tests__/components/QCodeTable.test.tsx`, `e2e/accessibility.spec.ts`).
+- Microphone error messages and end-to-end error handling: denied microphone permission, a text upload over 1 MB, an audio upload over 10 MB, an unsupported audio file type, and an invalid audio file (`__tests__/lib/utils.test.ts`, `e2e/error-handling.spec.ts`).
+- Escape and Undo flow: Escape stops playback and keeps the text and settings; Reset asks for confirmation, clears the input, and Undo restores the text, speed, and frequency (`e2e/escape-undo.spec.ts`).
 
-Still open: end-to-end checks for microphone permission denied, upload too large, file format errors, and the Escape/Undo flow.
+All items in this section are complete.
 
 ---
 
